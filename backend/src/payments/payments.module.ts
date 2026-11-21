@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { FeesModule } from '../fees/fees.module';
 import { CheckoutService } from './checkout.service';
+import { IdempotencyService } from './idempotency.service';
 import { RegistrationController } from './registration.controller';
 import { RegistrationOptionsService } from './registration-options.service';
 
@@ -8,7 +9,7 @@ import { RegistrationOptionsService } from './registration-options.service';
 @Module({
   imports: [FeesModule],
   controllers: [RegistrationController],
-  providers: [RegistrationOptionsService, CheckoutService],
-  exports: [RegistrationOptionsService, CheckoutService],
+  providers: [RegistrationOptionsService, CheckoutService, IdempotencyService],
+  exports: [RegistrationOptionsService, CheckoutService, IdempotencyService],
 })
 export class PaymentsModule {}
