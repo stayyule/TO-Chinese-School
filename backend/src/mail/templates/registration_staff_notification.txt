@@ -1,0 +1,7 @@
+Dear Registration Staff,
+
+The following students have registered for classes on {{date}}:
+
+{{students}}
+Regards,
+Thousand Oaks Chinese School

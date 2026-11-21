@@ -76,6 +76,7 @@ const baseSchema = z.object({
   SMTP_URL: z.string().optional(),
   MAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
   PAYMENT_GATEWAY: z.enum(['fake']).default('fake'),
+  BACKGROUND_JOBS: z.enum(['on', 'off']).default('on'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   TRUST_PROXY: z
     .string()

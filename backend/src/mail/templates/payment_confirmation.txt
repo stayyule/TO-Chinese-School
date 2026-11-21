@@ -1,0 +1,14 @@
+Dear {{name}},
+
+Your Thousand Oaks Chinese School registration payment was processed on {{date}}.
+
+{{payment}}
+
+Students:
+{{students}}
+{{dues}}Total: {{total}}
+
+If you have any questions, please contact us at {{supportEmail}}.
+
+Regards,
+Thousand Oaks Chinese School

@@ -1,0 +1,3 @@
+The following credit card processing error has occurred:
+
+{{details}}
