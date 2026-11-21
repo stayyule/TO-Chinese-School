@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
 import { EnrollmentModule } from '../enrollment/enrollment.module';
 import { FeesModule } from '../fees/fees.module';
+import { SchoolYearModule } from '../school-year/school-year.module';
+import { AccountingController } from './accounting.controller';
 import { CheckoutService } from './checkout.service';
 import { IdempotencyService } from './idempotency.service';
 import { FakeGateway } from './gateway/fake-gateway';
 import { PaymentGateway } from './gateway/payment-gateway';
+import { InPersonService } from './in-person.service';
 import { ElectivePaymentService } from './elective-payment.service';
 import { PayService } from './pay.service';
 import { PaymentSettlementService } from './payment-settlement.service';
@@ -14,14 +17,15 @@ import { RegistrationOptionsService } from './registration-options.service';
 
 /** Registration checkout, online payment (fake gateway for now), in-person payments, manual transactions and payment reports. */
 @Module({
-  imports: [FeesModule, EnrollmentModule],
-  controllers: [RegistrationController],
+  imports: [FeesModule, EnrollmentModule, SchoolYearModule],
+  controllers: [RegistrationController, AccountingController],
   providers: [
     RegistrationOptionsService,
     CheckoutService,
     IdempotencyService,
     PayService,
     ElectivePaymentService,
+    InPersonService,
     PaymentSettlementService,
     ReconcileService,
     {

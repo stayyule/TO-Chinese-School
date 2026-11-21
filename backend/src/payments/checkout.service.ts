@@ -11,7 +11,7 @@ import type { CreateCheckoutDto } from './dto/create-checkout.dto';
 import type { PaymentView } from './dto/views';
 import { RegistrationOptionsService } from './registration-options.service';
 
-const PAYMENT_INCLUDE = {
+export const PAYMENT_INCLUDE = {
   studentFeePayments: { orderBy: { id: 'asc' as const }, include: { student: true } },
   gatewayTransactions: { orderBy: { id: 'desc' as const } },
 } satisfies Prisma.RegistrationPaymentInclude;

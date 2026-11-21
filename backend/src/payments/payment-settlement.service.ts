@@ -43,12 +43,23 @@ export class PaymentSettlementService {
     await db.gatewayTransaction.update({ where: { id: gatewayId }, data: this.gatewayData(r) });
   }
 
-  /**
-   * Records an approved charge (none when the total is zero: `gatewayId` and `r` are null) and marks the payment paid, assigns classes and queues notices in the same
-   * transaction. If that transaction fails, the charge is still recorded and the payment marked paid with
-   * `assignment_pending`, so money received is never lost; the assignment job retries it.
-   */
+  /** An approved charge (none when the total is zero: `gatewayId` and `r` are null) marks its payment paid. */
   async settleApproved(paymentId: number, gatewayId: number | null, r: ChargeResult | null, actor?: Actor): Promise<void> {
+    await this.markPaid(paymentId, { gatewayId, r, actor, auditAction: 'payments.paid' });
+    // markPaid already alerted when a charge landed on a payment that was paid before.
+  }
+
+  /**
+   * Marks the payment paid, assigns classes and queues notices in one transaction (after recording the gateway outcome,
+   * or running `inside`, e.g. the in-person transaction row). If that transaction fails, the money is still recorded and
+   * the payment marked paid with `assignment_pending`, so a payment received is never lost; the assignment job retries.
+   * Returns alreadyPaid = true (and records only the gateway outcome) when the payment was paid before.
+   */
+  async markPaid(
+    paymentId: number,
+    opts: { gatewayId?: number | null; r?: ChargeResult | null; actor?: Actor; auditAction: string; inside?: (tx: Prisma.TransactionClient) => Promise<void> },
+  ): Promise<{ alreadyPaid: boolean }> {
+    const { gatewayId = null, r = null, actor } = opts;
     let alreadyPaid = false;
     const attempt = (assignmentFailed: boolean): Promise<void> =>
       this.prisma.$transaction(async (tx) => {
@@ -57,11 +68,12 @@ export class PaymentSettlementService {
         if (gatewayId !== null && r !== null) await tx.gatewayTransaction.update({ where: { id: gatewayId }, data: this.gatewayData(r) });
         alreadyPaid = payment.paid;
         if (payment.paid) return;
+        if (opts.inside) await opts.inside(tx);
         await tx.registrationPayment.update({ where: { id: paymentId }, data: { paid: true, updatedAt: this.clock.now(), assignmentPending: assignmentFailed } });
         if (!assignmentFailed) await this.post.run(tx, paymentId, gatewayId);
         await this.audit.record(
           {
-            action: 'payments.paid',
+            action: opts.auditAction,
             actorUserId: actor?.id,
             actorUsername: actor?.username ?? undefined,
             targetType: 'registration_payment',
@@ -78,6 +90,7 @@ export class PaymentSettlementService {
       await attempt(true);
       await this.post.alertOps(null, 'assignment_failed', { paymentId });
     }
-    if (alreadyPaid) await this.post.alertOps(null, 'possible_duplicate_charge', { paymentId, gatewayTransactionId: gatewayId ?? 0 });
+    if (alreadyPaid && gatewayId !== null) await this.post.alertOps(null, 'possible_duplicate_charge', { paymentId, gatewayTransactionId: gatewayId });
+    return { alreadyPaid };
   }
 }
