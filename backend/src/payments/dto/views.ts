@@ -24,3 +24,32 @@ export interface RegistrationOptionsView {
   registered: StudentRef[];
   students: StudentOption[];
 }
+
+export interface PaymentStudentView extends StudentRef {
+  registrationFee: number;
+  tuition: number;
+  bookCharge: number;
+  electiveClassFee: number;
+  total: number;
+  flags: {
+    earlyRegistration: boolean;
+    preKDiscount: boolean;
+    multipleChildDiscount: boolean;
+    prorate75: boolean;
+    staffDiscount: boolean;
+    instructorDiscount: boolean;
+  };
+}
+
+export interface PaymentView {
+  id: number;
+  schoolYearId: number | null;
+  paid: boolean;
+  requestInPerson: boolean;
+  assignmentPending: boolean;
+  pvaDue: number;
+  cccaDue: number;
+  grandTotal: number;
+  students: PaymentStudentView[];
+  gateway: { approvalStatus: string | null; creditCardType: string | null; creditCardLastDigits: string | null; referenceNumber: string | null } | null;
+}
