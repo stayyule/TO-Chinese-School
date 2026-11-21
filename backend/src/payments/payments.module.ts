@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EnrollmentModule } from '../enrollment/enrollment.module';
 import { FeesModule } from '../fees/fees.module';
 import { CheckoutService } from './checkout.service';
 import { IdempotencyService } from './idempotency.service';
@@ -7,14 +8,13 @@ import { PaymentGateway } from './gateway/payment-gateway';
 import { ElectivePaymentService } from './elective-payment.service';
 import { PayService } from './pay.service';
 import { PaymentSettlementService } from './payment-settlement.service';
-import { NoopPostPaymentService, PostPaymentService } from './post-payment';
 import { ReconcileService } from './reconcile.service';
 import { RegistrationController } from './registration.controller';
 import { RegistrationOptionsService } from './registration-options.service';
 
 /** Registration checkout, online payment (fake gateway for now), in-person payments, manual transactions and payment reports. */
 @Module({
-  imports: [FeesModule],
+  imports: [FeesModule, EnrollmentModule],
   controllers: [RegistrationController],
   providers: [
     RegistrationOptionsService,
@@ -32,8 +32,7 @@ import { RegistrationOptionsService } from './registration-options.service';
         return new FakeGateway();
       },
     },
-    { provide: PostPaymentService, useClass: NoopPostPaymentService },
   ],
-  exports: [RegistrationOptionsService, CheckoutService, IdempotencyService, PaymentGateway, PaymentSettlementService, ReconcileService, PostPaymentService],
+  exports: [RegistrationOptionsService, CheckoutService, IdempotencyService, PaymentGateway, PaymentSettlementService, ReconcileService],
 })
 export class PaymentsModule {}
