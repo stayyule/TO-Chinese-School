@@ -1,0 +1,35 @@
+{
+  "source": "hand-calculated from REQUIREMENTS BR-FEE-01..11; not verified against the legacy system",
+  "year": {
+    "registrationFee": 2000, "tuition": 38000, "earlyTuition": 36000, "earlyEnd": "2027-04-01", "late75Date": "2027-07-01",
+    "electiveClassFee": 5000, "parentStudentFee": 3000, "earlyParentStudentFee": 2800, "preKDiscount": 4000,
+    "threeChildDiscount": 3800, "instructorDiscount": 10000, "pvaDue": 1500, "cccaDue": 2000
+  },
+  "baseInput": {
+    "isPreK": false, "hasElective": false, "bookCharge": 2000, "isParentAndStudentClass": false,
+    "familyHasStaff": false, "familyHasInstructor": false, "prior": []
+  },
+  "cases": [
+    { "name": "early registration, last early day", "today": "2027-04-01", "tuition": 36000, "total": 40000, "flags": ["earlyRegistration"] },
+    { "name": "regular price after early deadline", "today": "2027-05-01", "tuition": 38000, "total": 42000, "flags": [] },
+    { "name": "75% date itself is not late", "today": "2027-07-01", "tuition": 38000, "total": 42000, "flags": [] },
+    { "name": "day after the 75% date is prorated", "today": "2027-07-02", "tuition": 28500, "total": 32500, "flags": ["prorate75"] },
+    { "name": "Pre-K early", "today": "2027-04-01", "input": { "isPreK": true }, "tuition": 32000, "total": 36000, "flags": ["earlyRegistration", "preKDiscount"] },
+    { "name": "second child: no multiple-child discount", "today": "2027-05-01", "input": { "prior": [{ "staffDiscount": false, "instructorDiscount": false }] }, "tuition": 38000, "total": 42000, "flags": [] },
+    { "name": "third child gets the multiple-child discount", "today": "2027-05-01", "input": { "prior": [{ "staffDiscount": false, "instructorDiscount": false }, { "staffDiscount": false, "instructorDiscount": false }] }, "tuition": 34200, "total": 38200, "flags": ["multipleChildDiscount"] },
+    { "name": "late registration plus instructor discount: discount is subtracted after proration (known, intentionally kept)", "today": "2027-07-02", "input": { "familyHasInstructor": true }, "tuition": 18500, "total": 22500, "flags": ["prorate75", "instructorDiscount"] },
+    { "name": "staff discount, first in family", "today": "2027-05-01", "input": { "familyHasStaff": true }, "tuition": 0, "total": 4000, "flags": ["staffDiscount"] },
+    { "name": "staff discount already used by a prior student", "today": "2027-05-01", "input": { "familyHasStaff": true, "prior": [{ "staffDiscount": true, "instructorDiscount": false }] }, "tuition": 38000, "total": 42000, "flags": [] },
+    { "name": "staff and instructor in the family: only staff applies", "today": "2027-05-01", "input": { "familyHasStaff": true, "familyHasInstructor": true }, "tuition": 0, "total": 4000, "flags": ["staffDiscount"] },
+    { "name": "instructor discount already applied twice", "today": "2027-05-01", "input": { "familyHasInstructor": true, "prior": [{ "staffDiscount": false, "instructorDiscount": true }, { "staffDiscount": false, "instructorDiscount": true }] }, "tuition": 34200, "total": 38200, "flags": ["multipleChildDiscount"] },
+    { "name": "instructor discount applied once so far", "today": "2027-05-01", "input": { "familyHasInstructor": true, "prior": [{ "staffDiscount": false, "instructorDiscount": true }] }, "tuition": 28000, "total": 32000, "flags": ["instructorDiscount"] },
+    { "name": "discounts larger than tuition keep a negative tuition", "today": "2027-05-01", "year": { "instructorDiscount": 50000 }, "input": { "isPreK": true, "familyHasInstructor": true }, "tuition": -16000, "total": -12000, "flags": ["preKDiscount", "instructorDiscount"] },
+    { "name": "parent-and-student class, early fee", "today": "2027-04-01", "input": { "isParentAndStudentClass": true }, "tuition": 38800, "total": 42800, "flags": ["earlyRegistration"] },
+    { "name": "parent-and-student class, regular fee", "today": "2027-05-01", "input": { "isParentAndStudentClass": true }, "tuition": 41000, "total": 45000, "flags": [] },
+    { "name": "proration truncates", "today": "2027-07-02", "year": { "tuition": 38001 }, "tuition": 28500, "total": 32500, "flags": ["prorate75"] },
+    { "name": "proration of a small negative truncates toward zero", "today": "2027-07-02", "year": { "tuition": 3999 }, "input": { "isPreK": true }, "tuition": 0, "total": 4000, "flags": ["preKDiscount", "prorate75"] },
+    { "name": "elective class adds its fee", "today": "2027-05-01", "input": { "hasElective": true }, "tuition": 38000, "total": 47000, "flags": [] },
+    { "name": "no early tuition configured: early day uses regular tuition", "today": "2027-04-01", "year": { "earlyTuition": 0 }, "tuition": 38000, "total": 42000, "flags": [] },
+    { "name": "null dates never count as early or late", "today": "2027-12-01", "year": { "earlyEnd": null, "late75Date": null }, "tuition": 38000, "total": 42000, "flags": [] }
+  ]
+}
