@@ -6,11 +6,12 @@ import { AppError } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { SchoolYearLookup } from '../school-year/school-year.lookup';
 import { PAYMENT_INCLUDE, toPaymentView } from './checkout.service';
+import { withPayer, type InPersonPaymentView } from './payer-view';
 import type { RecordInPersonDto } from './dto/record-in-person.dto';
 import type { PaymentView } from './dto/views';
 import { PaymentSettlementService } from './payment-settlement.service';
 
-export type InPersonPaymentView = PaymentView & { payer: { id: number; englishName: string | null; chineseName: string | null } | null };
+export type { InPersonPaymentView } from './payer-view';
 
 const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Payment not found');
 
@@ -38,10 +39,7 @@ export class InPersonService {
     const done = new Set(registered.map((f) => key(f.studentId, f.schoolYearId)));
     return rows
       .filter((p) => !p.studentFeePayments.some((f) => done.has(key(f.studentId, p.schoolYearId))))
-      .map((p) => ({
-        ...toPaymentView(p),
-        payer: p.paidBy ? { id: p.paidBy.id, englishName: [p.paidBy.englishFirstName, p.paidBy.englishLastName].filter(Boolean).join(' ') || null, chineseName: p.paidBy.chineseName } : null,
-      }));
+      .map(withPayer);
   }
 
   async record(user: AuthUser, id: number, dto: RecordInPersonDto): Promise<PaymentView> {

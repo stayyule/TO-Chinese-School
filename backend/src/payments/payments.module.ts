@@ -8,6 +8,8 @@ import { IdempotencyService } from './idempotency.service';
 import { FakeGateway } from './gateway/fake-gateway';
 import { PaymentGateway } from './gateway/payment-gateway';
 import { InPersonService } from './in-person.service';
+import { ManualTransactionsService } from './manual-transactions.service';
+import { PaymentReportsService } from './payment-reports.service';
 import { ElectivePaymentService } from './elective-payment.service';
 import { PayService } from './pay.service';
 import { PaymentSettlementService } from './payment-settlement.service';
@@ -26,6 +28,8 @@ import { RegistrationOptionsService } from './registration-options.service';
     PayService,
     ElectivePaymentService,
     InPersonService,
+    ManualTransactionsService,
+    PaymentReportsService,
     PaymentSettlementService,
     ReconcileService,
     {
