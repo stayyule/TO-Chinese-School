@@ -1,4 +1,4 @@
-import { Param, PipeTransform } from '@nestjs/common';
+import { Param, PipeTransform, Query } from '@nestjs/common';
 import { AppError } from './errors';
 
 const INT4_MAX = 2_147_483_647;
@@ -15,3 +15,6 @@ export class IdPipe implements PipeTransform<string, number> {
 
 /** `@IdParam('id') id: number` — a path parameter through IdPipe. */
 export const IdParam = (name: string): ParameterDecorator => Param(name, new IdPipe());
+
+/** `@IdQuery('schoolYearId') id: number` — a required query parameter through IdPipe. */
+export const IdQuery = (name: string): ParameterDecorator => Query(name, new IdPipe());
