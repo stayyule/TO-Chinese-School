@@ -4,10 +4,11 @@ import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { ClockModule } from './common/clock.module';
 import { CurriculumModule } from './curriculum/curriculum.module';
+import { FeesModule } from './fees/fees.module';
 import { HealthController } from './health.controller';
 import { PeopleModule } from './people/people.module';
 import { SchoolYearModule } from './school-year/school-year.module';
 import { PrismaModule } from './prisma/prisma.module';
 
-@Module({ imports: [ClockModule, PrismaModule, AuditModule, AuthModule, AccessModule, PeopleModule, SchoolYearModule, CurriculumModule],controllers: [HealthController] })
+@Module({ imports: [ClockModule, PrismaModule, AuditModule, AuthModule, AccessModule, PeopleModule, SchoolYearModule, CurriculumModule, FeesModule],controllers: [HealthController] })
 export class AppModule {}
