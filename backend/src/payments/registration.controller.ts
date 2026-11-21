@@ -6,7 +6,9 @@ import { IdParam, IdQuery } from '../common/id.pipe';
 import { AppError } from '../common/errors';
 import { CheckoutService } from './checkout.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
+import { ElectivePaymentDto } from './dto/elective-payment.dto';
 import { PayDto } from './dto/pay.dto';
+import { ElectivePaymentService, type ElectivePayResultView } from './elective-payment.service';
 import type { PaymentView, RegistrationOptionsView } from './dto/views';
 import { IdempotencyService } from './idempotency.service';
 import { PayService, type PayResultView } from './pay.service';
@@ -24,6 +26,7 @@ export class RegistrationController {
     private readonly options: RegistrationOptionsService,
     private readonly checkout: CheckoutService,
     private readonly payments: PayService,
+    private readonly electives: ElectivePaymentService,
   ) {}
 
   @Get('options')
@@ -76,6 +79,21 @@ export class RegistrationController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<PayResultView> {
     const result = await this.payments.pay(userOf(req), id, dto, IdempotencyService.requireKey(key));
+    res.status(result.status);
+    return result.body;
+  }
+
+  /** Elective-only registration of an already registered student; one student per request. */
+  @Post('elective-payments')
+  @HttpCode(200)
+  @RequirePermission('registration.self.checkout')
+  async payElective(
+    @Body() dto: ElectivePaymentDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() req: AuthedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ElectivePayResultView> {
+    const result = await this.electives.pay(userOf(req), dto, IdempotencyService.requireKey(key));
     res.status(result.status);
     return result.body;
   }

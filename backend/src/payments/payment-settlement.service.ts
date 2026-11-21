@@ -39,8 +39,8 @@ export class PaymentSettlementService {
   }
 
   /** Records a non-approved outcome (declined, error, held). */
-  async recordOutcome(gatewayId: number, r: ChargeResult): Promise<void> {
-    await this.prisma.gatewayTransaction.update({ where: { id: gatewayId }, data: this.gatewayData(r) });
+  async recordOutcome(gatewayId: number, r: ChargeResult, db: Prisma.TransactionClient = this.prisma): Promise<void> {
+    await db.gatewayTransaction.update({ where: { id: gatewayId }, data: this.gatewayData(r) });
   }
 
   /**

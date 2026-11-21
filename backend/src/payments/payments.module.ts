@@ -4,6 +4,7 @@ import { CheckoutService } from './checkout.service';
 import { IdempotencyService } from './idempotency.service';
 import { FakeGateway } from './gateway/fake-gateway';
 import { PaymentGateway } from './gateway/payment-gateway';
+import { ElectivePaymentService } from './elective-payment.service';
 import { PayService } from './pay.service';
 import { PaymentSettlementService } from './payment-settlement.service';
 import { NoopPostPaymentService, PostPaymentService } from './post-payment';
@@ -20,6 +21,7 @@ import { RegistrationOptionsService } from './registration-options.service';
     CheckoutService,
     IdempotencyService,
     PayService,
+    ElectivePaymentService,
     PaymentSettlementService,
     ReconcileService,
     {
