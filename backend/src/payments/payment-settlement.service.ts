@@ -1,0 +1,83 @@
+import { Injectable, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
+import { Clock } from '../common/clock';
+import { PrismaService } from '../prisma/prisma.service';
+import type { ChargeResult } from './gateway/payment-gateway';
+import { PostPaymentService } from './post-payment';
+
+export interface Actor {
+  id: number;
+  username: string | null;
+}
+
+const clip = (s: string | null): string | null => (s === null ? null : s.slice(0, 255));
+
+/** Writes gateway outcomes and turns an approved charge into a paid payment (shared by pay and reconcile). */
+@Injectable()
+export class PaymentSettlementService {
+  private readonly log = new Logger(PaymentSettlementService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: Clock,
+    private readonly audit: AuditService,
+    private readonly post: PostPaymentService,
+  ) {}
+
+  private gatewayData(r: ChargeResult): Prisma.GatewayTransactionUpdateInput {
+    return {
+      approvalStatus: r.outcome === 'HELD' ? 'ERROR' : r.outcome,
+      approvalCode: r.approvalCode,
+      referenceNumber: r.referenceNumber,
+      errorMessage: r.outcome === 'APPROVED' ? null : r.outcome === 'HELD' ? 'HELD_FOR_REVIEW' : clip(r.message ?? r.outcome),
+      creditCardType: r.cardType,
+      creditCardLastDigits: r.lastDigits,
+      responseDump: r.raw,
+      updatedAt: this.clock.now(),
+    };
+  }
+
+  /** Records a non-approved outcome (declined, error, held). */
+  async recordOutcome(gatewayId: number, r: ChargeResult): Promise<void> {
+    await this.prisma.gatewayTransaction.update({ where: { id: gatewayId }, data: this.gatewayData(r) });
+  }
+
+  /**
+   * Records an approved charge (none when the total is zero: `gatewayId` and `r` are null) and marks the payment paid, assigns classes and queues notices in the same
+   * transaction. If that transaction fails, the charge is still recorded and the payment marked paid with
+   * `assignment_pending`, so money received is never lost; the assignment job retries it.
+   */
+  async settleApproved(paymentId: number, gatewayId: number | null, r: ChargeResult | null, actor?: Actor): Promise<void> {
+    let alreadyPaid = false;
+    const attempt = (assignmentFailed: boolean): Promise<void> =>
+      this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM registration_payments WHERE id = ${paymentId} FOR UPDATE`;
+        const payment = await tx.registrationPayment.findUniqueOrThrow({ where: { id: paymentId }, select: { paid: true, grandTotalInCents: true } });
+        if (gatewayId !== null && r !== null) await tx.gatewayTransaction.update({ where: { id: gatewayId }, data: this.gatewayData(r) });
+        alreadyPaid = payment.paid;
+        if (payment.paid) return;
+        await tx.registrationPayment.update({ where: { id: paymentId }, data: { paid: true, updatedAt: this.clock.now(), assignmentPending: assignmentFailed } });
+        if (!assignmentFailed) await this.post.run(tx, paymentId, gatewayId);
+        await this.audit.record(
+          {
+            action: 'payments.paid',
+            actorUserId: actor?.id,
+            actorUsername: actor?.username ?? undefined,
+            targetType: 'registration_payment',
+            targetId: paymentId,
+            meta: { gatewayTransactionId: gatewayId, amountInCents: payment.grandTotalInCents, assignmentPending: assignmentFailed },
+          },
+          tx,
+        );
+      });
+    try {
+      await attempt(false);
+    } catch (e) {
+      this.log.error(`Post-payment step failed for payment ${paymentId}: ${(e as Error).message}`);
+      await attempt(true);
+      await this.post.alertOps(null, 'assignment_failed', { paymentId });
+    }
+    if (alreadyPaid) await this.post.alertOps(null, 'possible_duplicate_charge', { paymentId, gatewayTransactionId: gatewayId ?? 0 });
+  }
+}

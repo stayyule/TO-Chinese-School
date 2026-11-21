@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/session.guard';
 import { AuditService } from '../audit/audit.service';
-import { cents } from '../common/cents';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { calculateDues, calculateGrandTotal, calculateStudentFee, type StudentFee } from '../fees/fee-rules';
@@ -16,6 +15,12 @@ const PAYMENT_INCLUDE = {
   studentFeePayments: { orderBy: { id: 'asc' as const }, include: { student: true } },
   gatewayTransactions: { orderBy: { id: 'desc' as const } },
 } satisfies Prisma.RegistrationPaymentInclude;
+export interface QuoteItem {
+  studentId: number;
+  gradeId: number;
+  schoolClassType: string;
+  electiveClassId: number | null;
+}
 export type PaymentRow = Prisma.RegistrationPaymentGetPayload<{ include: typeof PAYMENT_INCLUDE }>;
 
 const notFound = (what: string): AppError => new AppError(404, 'NOT_FOUND', `${what} not found`);
@@ -95,32 +100,7 @@ export class CheckoutService {
       if (item.electiveClassId != null && !o.electiveClasses.some((e) => e.id === item.electiveClassId)) throw invalidChoice('Elective class is not available');
     }
 
-    const year = await this.feeContext.loadYear(dto.schoolYearId);
-    const today = this.clock.today();
-    const grades = await this.prisma.grade.findMany({ where: { id: { in: dto.items.map((i) => i.gradeId) } }, select: { id: true, shortName: true } });
-    const shortName = new Map(grades.map((g) => [g.id, g.shortName]));
-    const prior = [...family.priorFees];
-    const fees: StudentFee[] = [];
-    for (const item of dto.items) {
-      const flags = await this.feeContext.studentFlags(item.studentId, dto.schoolYearId, today);
-      const fee = calculateStudentFee(
-        year,
-        {
-          isPreK: shortName.get(item.gradeId) === 'Pre',
-          hasElective: item.electiveClassId != null,
-          bookCharge: await this.feeContext.bookCharge(dto.schoolYearId, item.gradeId),
-          isParentAndStudentClass: item.schoolClassType === 'ECPS',
-          familyHasStaff: flags.familyHasStaff,
-          familyHasInstructor: flags.familyHasInstructor,
-          prior,
-        },
-        today,
-      );
-      fees.push(fee);
-      prior.push({ staffDiscount: fee.flags.staffDiscount, instructorDiscount: fee.flags.instructorDiscount });
-    }
-    const dues = calculateDues(year, { completedRegistrationCount: family.completedRegistrationCount, payerFamilyIsCccaLifetime: family.payerFamilyIsCccaLifetime });
-    const grandTotal = calculateGrandTotal(dues, fees);
+    const { fees, dues, grandTotal } = await this.quote(personId, dto.schoolYearId, dto.items.map((i) => ({ ...i, electiveClassId: i.electiveClassId ?? null })));
 
     const now = this.clock.now();
     const id = await this.prisma.$transaction(async (tx) => {
@@ -171,12 +151,43 @@ export class CheckoutService {
         select: { id: true },
       });
       await this.audit.record(
-        { action: 'payments.checkout_created', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'registration_payment', targetId: payment.id, meta: { schoolYearId: dto.schoolYearId, students: ids, grandTotalInCents: cents(grandTotal) } },
+        { action: 'payments.checkout_created', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'registration_payment', targetId: payment.id, meta: { schoolYearId: dto.schoolYearId, students: ids, grandTotalInCents: grandTotal } },
         tx,
       );
       return payment.id;
     });
     return this.get(user, id);
+  }
+
+  /** Fees and dues for the given choices, in item order (legacy: each student sees the ones before it as "prior"). */
+  async quote(personId: number, schoolYearId: number, items: QuoteItem[], excludePaymentId?: number): Promise<{ fees: StudentFee[]; dues: { pva: number; ccca: number }; grandTotal: number }> {
+    const family = await this.feeContext.loadFamily(personId, schoolYearId, excludePaymentId);
+    const year = await this.feeContext.loadYear(schoolYearId);
+    const today = this.clock.today();
+    const grades = await this.prisma.grade.findMany({ where: { id: { in: items.map((i) => i.gradeId) } }, select: { id: true, shortName: true } });
+    const shortName = new Map(grades.map((g) => [g.id, g.shortName]));
+    const prior = [...family.priorFees];
+    const fees: StudentFee[] = [];
+    for (const item of items) {
+      const flags = await this.feeContext.studentFlags(item.studentId, schoolYearId, today);
+      const fee = calculateStudentFee(
+        year,
+        {
+          isPreK: shortName.get(item.gradeId) === 'Pre',
+          hasElective: item.electiveClassId !== null,
+          bookCharge: await this.feeContext.bookCharge(schoolYearId, item.gradeId),
+          isParentAndStudentClass: item.schoolClassType === 'ECPS',
+          familyHasStaff: flags.familyHasStaff,
+          familyHasInstructor: flags.familyHasInstructor,
+          prior,
+        },
+        today,
+      );
+      fees.push(fee);
+      prior.push({ staffDiscount: fee.flags.staffDiscount, instructorDiscount: fee.flags.instructorDiscount });
+    }
+    const dues = calculateDues(year, { completedRegistrationCount: family.completedRegistrationCount, payerFamilyIsCccaLifetime: family.payerFamilyIsCccaLifetime });
+    return { fees, dues, grandTotal: calculateGrandTotal(dues, fees) };
   }
 
   async get(user: AuthUser, id: number): Promise<PaymentView> {
@@ -215,7 +226,7 @@ export class CheckoutService {
   }
 
   /** "Not yours" and "does not exist" are the same 404. */
-  private async ownPayment(user: AuthUser, id: number): Promise<PaymentRow> {
+  async ownPayment(user: AuthUser, id: number): Promise<PaymentRow> {
     const p = await this.prisma.registrationPayment.findUnique({ where: { id }, include: PAYMENT_INCLUDE });
     if (!p || user.personId === null || p.paidById !== user.personId) throw notFound('Payment');
     return p;
