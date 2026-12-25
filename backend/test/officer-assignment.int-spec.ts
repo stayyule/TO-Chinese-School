@@ -132,6 +132,16 @@ describe('registration officer: class counts, unassigned queue, adjustment, auto
       expect(await admin.auditLog.count({ where: { action: 'enrollment.adjusted', targetId: String(s) } })).toBe(2);
     });
 
+    it('leaves the elective alone when electiveClassId is absent and clears it only for an explicit null', async () => {
+      const id = await registered({ classId: null });
+      await admin.studentClassAssignment.updateMany({ where: { studentId: id }, data: { electiveClassId: w.cls['E-open'] } });
+      const electiveOf = async () => (await admin.studentClassAssignment.findFirstOrThrow({ where: { studentId: id, schoolYearId: w.y1 } })).electiveClassId;
+      expect((await put(id, { gradeId: w.g1, schoolClassId: w.cls['1-S'] })).status).toBe(200);
+      expect(await electiveOf()).toBe(w.cls['E-open']); // a paid elective survives the officer choosing a class
+      expect((await put(id, { gradeId: w.g1, schoolClassId: w.cls['1-S'], electiveClassId: null })).status).toBe(200);
+      expect(await electiveOf()).toBeNull();
+    });
+
     it('rejects a class of another grade, an inactive class, a non-elective elective, and unknown ids', async () => {
       const s = await student();
       const inactive = await extraClass('1-off', { active: false });

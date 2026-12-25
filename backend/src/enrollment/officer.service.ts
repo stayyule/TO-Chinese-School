@@ -123,18 +123,19 @@ export class OfficerService {
     const grade = await this.prisma.grade.findUnique({ where: { id: dto.gradeId }, select: { id: true } });
     if (!grade) throw invalid('gradeId is unknown');
     const schoolClassId = dto.schoolClassId ?? null;
-    const electiveClassId = dto.electiveClassId ?? null;
+    const requestedElective = dto.electiveClassId ?? null; // undefined (absent) means "leave the elective as it is"
     const active = await this.activeClasses(this.prisma, dto.schoolYearId);
     const cls = schoolClassId === null ? null : active.find((c) => c.id === schoolClassId);
     if (schoolClassId !== null) {
       if (!cls) throw invalid('schoolClassId is not an active class of the school year');
       if (cls.schoolClassType !== EC && cls.gradeId !== dto.gradeId) throw invalid('schoolClassId is not a class of that grade');
     }
-    if (electiveClassId !== null && active.find((c) => c.id === electiveClassId)?.schoolClassType !== ELECTIVE) throw invalid('electiveClassId is not an active elective class');
+    if (requestedElective !== null && active.find((c) => c.id === requestedElective)?.schoolClassType !== ELECTIVE) throw invalid('electiveClassId is not an active elective class');
 
     return this.prisma.$transaction(async (tx) => {
       const now = this.clock.now();
       const existing = await tx.studentClassAssignment.findFirst({ where: { studentId, schoolYearId: dto.schoolYearId }, orderBy: { id: 'asc' } });
+      const electiveClassId = dto.electiveClassId === undefined ? (existing?.electiveClassId ?? null) : requestedElective;
       const data = { gradeId: dto.gradeId, schoolClassId, electiveClassId, updatedAt: now };
       if (existing) await tx.studentClassAssignment.update({ where: { id: existing.id }, data });
       else await tx.studentClassAssignment.create({ data: { ...data, studentId, schoolYearId: dto.schoolYearId, createdAt: now } });
@@ -182,6 +183,7 @@ export class OfficerService {
     const ordered = [...groups.values()].sort((a, b) => b.length - a.length || a[0].studentId - b[0].studentId);
 
     const assigned = await this.prisma.$transaction(async (tx) => {
+      await this.assignments.lockYear(tx, schoolYearId);
       const classes = await this.activeClasses(tx, schoolYearId);
       const genders = new Map((await tx.person.findMany({ where: { id: { in: candidates.map((c) => c.studentId) } }, select: { id: true, gender: true } })).map((p) => [p.id, p.gender]));
       const now = this.clock.now();
@@ -208,7 +210,7 @@ export class OfficerService {
       }
       await this.audit.record({ action: 'enrollment.auto_assigned', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'school_year', targetId: schoolYearId, meta: { assigned: n, left: queue.length - n } }, tx);
       return n;
-    });
+    }, { timeout: 60_000 }); // a whole queue in one transaction: well past the 5 s default
     return { assigned, left: queue.length - assigned };
   }
 }

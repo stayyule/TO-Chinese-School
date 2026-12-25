@@ -5,7 +5,7 @@ import { SchoolYearModule } from '../school-year/school-year.module';
 import { AccountingController } from './accounting.controller';
 import { CheckoutService } from './checkout.service';
 import { IdempotencyService } from './idempotency.service';
-import { FakeGateway } from './gateway/fake-gateway';
+import { createGateway } from './gateway/create-gateway';
 import { PaymentGateway } from './gateway/payment-gateway';
 import { InPersonService } from './in-person.service';
 import { ManualTransactionsService } from './manual-transactions.service';
@@ -36,11 +36,7 @@ import { RegistrationOptionsService } from './registration-options.service';
     ReconcileService,
     {
       provide: PaymentGateway,
-      useFactory: (): PaymentGateway => {
-        const mode = process.env.PAYMENT_GATEWAY ?? 'fake';
-        if (mode !== 'fake') throw new Error(`PAYMENT_GATEWAY=${mode} is not available yet; only "fake" exists until Authorize.net credentials are provided`);
-        return new FakeGateway();
-      },
+      useFactory: (): PaymentGateway => createGateway(process.env),
     },
   ],
   exports: [RegistrationOptionsService, CheckoutService, IdempotencyService, PaymentGateway, PaymentSettlementService, ReconcileService],

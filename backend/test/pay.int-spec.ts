@@ -184,6 +184,9 @@ describe('POST /registration/payments/:id/pay (fake gateway, app connected as to
     const id = await createPayment();
     const pan = await pay(mine.sid, id, '4111111111111111');
     expect(pan.status).toBe(422);
+    for (const disguised of ['4111-1111-1111-1111', '4111 1111 1111 1111', '4111111111111111=2512', '4111.1111.1111.1111', '411111111111/1111']) {
+      expect((await pay(mine.sid, id, disguised)).status).toBe(422);
+    }
     expect(await gatewayRows(id)).toHaveLength(0);
     const ok = await pay(mine.sid, id, 'tok_approve');
     expect(JSON.stringify(ok.body)).not.toContain('tok_approve');

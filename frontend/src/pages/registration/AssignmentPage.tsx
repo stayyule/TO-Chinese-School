@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Form, Select, Typography } from 'antd'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { apiJson } from '../../api/client'
 import { t } from '../../i18n'
@@ -25,6 +25,8 @@ function AssignmentForm({ yearId, studentId, counts, initialGrade }: { yearId: n
   const qc = useQueryClient()
   const [notice, setNotice] = useState<Notice | null>(null)
   const grade = Form.useWatch('gradeId', form)
+  // An elective the officer never touched is not sent, so a paid elective is not wiped by choosing only a class.
+  const electiveTouched = useRef(false)
   const classes = counts.grades.find((g) => g.gradeId === grade)?.classes ?? []
 
   const { busy, error, notFound, submit } = useFormSubmit(
@@ -32,7 +34,7 @@ function AssignmentForm({ yearId, studentId, counts, initialGrade }: { yearId: n
     async (v) => {
       const r = await apiJson<AdjustedAssignment>(`/registration-office/students/${studentId}/assignment`, {
         method: 'PUT',
-        body: JSON.stringify({ schoolYearId: yearId, gradeId: v.gradeId, schoolClassId: v.schoolClassId ?? null, electiveClassId: v.electiveClassId ?? null }),
+        body: JSON.stringify({ schoolYearId: yearId, gradeId: v.gradeId, schoolClassId: v.schoolClassId ?? null, ...(electiveTouched.current ? { electiveClassId: v.electiveClassId ?? null } : {}) }),
       })
       setNotice(r.warning === 'OVER_CAPACITY' ? { type: 'warning', text: t('assign.savedOver') } : { type: 'success', text: t('assign.saved') })
       await Promise.all([qc.invalidateQueries({ queryKey: countsKey(yearId) }), qc.invalidateQueries({ queryKey: unassignedKey(yearId) })])
@@ -46,6 +48,9 @@ function AssignmentForm({ yearId, studentId, counts, initialGrade }: { yearId: n
       form={form}
       layout="vertical"
       initialValues={{ gradeId: counts.grades.some((g) => g.gradeId === initialGrade) ? initialGrade : undefined }}
+      onValuesChange={(changed) => {
+        if ('electiveClassId' in changed) electiveTouched.current = true
+      }}
       onFinish={(v) => {
         setNotice(null)
         void submit(v)

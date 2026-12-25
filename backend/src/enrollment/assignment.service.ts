@@ -22,7 +22,13 @@ export class AssignmentService {
     private readonly clock: Clock,
   ) {}
 
+  /** Class capacity is checked then filled: one transaction at a time per school year, so the last seat is not given twice. */
+  async lockYear(tx: Prisma.TransactionClient, schoolYearId: number): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(7001, ${schoolYearId}::int)`;
+  }
+
   async assignFromPreference(tx: Prisma.TransactionClient, studentId: number, schoolYearId: number, today: PacificDate): Promise<{ schoolClassId: number | null; reason: AssignReason }> {
+    await this.lockYear(tx, schoolYearId);
     const pref = await tx.registrationPreference.findFirst({ where: { studentId, schoolYearId }, orderBy: { id: 'asc' } });
     if (!pref || pref.gradeId === null) throw new Error(`No registration preference for student ${studentId} in school year ${schoolYearId}`);
     const year = await tx.schoolYear.findUniqueOrThrow({ where: { id: schoolYearId } });

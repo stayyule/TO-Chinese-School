@@ -37,7 +37,9 @@ export class EnrollmentPostPaymentService extends PostPaymentService {
     for (const fee of payment.studentFeePayments) {
       const studentId = fee.studentId as number;
       const flag = await tx.studentStatusFlag.findFirst({ where: { studentId, schoolYearId }, orderBy: { id: 'asc' } });
-      if (flag?.registered) continue;
+      // Already registered: leave them be. Except when this payment is assignment_pending: settlement marked its students
+      // registered (so they cannot be registered or charged twice) before placing them, and the retry places them now.
+      if (flag?.registered && !payment.assignmentPending) continue;
       await this.assignment.assignFromPreference(tx, studentId, schoolYearId, today);
       const data = { registered: true, lastStatusChangeDate: toDbDate(today), updatedAt: now };
       if (flag) await tx.studentStatusFlag.update({ where: { id: flag.id }, data });

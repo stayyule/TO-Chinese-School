@@ -202,11 +202,29 @@ describe('class assignment after payment (app connected as tocs_app)', () => {
       expect(res.body).toMatchObject({ result: 'PAID', payment: { paid: true, assignmentPending: true } });
       expect(await admin.studentClassAssignment.count({ where: { studentId: fam.kids[0] } })).toBe(0);
       expect((await admin.gatewayTransaction.findMany()).map((g) => g.approvalStatus)).toEqual(['APPROVED']);
+      // Paid students count as registered while the assignment is pending: not offered again, not chargeable again.
+      expect((await admin.studentStatusFlag.findFirstOrThrow({ where: { studentId: fam.kids[0] } })).registered).toBe(true);
+      const again = await api(app, 'post', '/registration/checkouts', fam.sid, { schoolYearId: w.y1, items: [{ studentId: fam.kids[0], gradeId: w.g1, schoolClassType: 'S', electiveClassId: null }] });
+      expect(again.status).toBe(422);
       expect(await post.retryPending()).toEqual({ fixed: 1 });
       expect((await admin.registrationPayment.findUniqueOrThrow({ where: { id: co.body.id } })).assignmentPending).toBe(false);
       expect(await admin.studentClassAssignment.count({ where: { studentId: fam.kids[0], schoolClassId: w.cls['1-S'] } })).toBe(1);
       expect((await admin.studentStatusFlag.findFirstOrThrow({ where: { studentId: fam.kids[0] } })).registered).toBe(true);
       expect(await post.retryPending()).toEqual({ fixed: 0 });
+    });
+
+    it('two payments settling at once cannot both take the last seat of a class', async () => {
+      await admin.schoolClass.update({ where: { id: w.cls['1-S'] }, data: { maxSize: 1 } });
+      const a = await parentFamily(admin, app, 'seatA', [['SA', 2020, 8]]);
+      const b = await parentFamily(admin, app, 'seatB', [['SB', 2020, 8]]);
+      const checkout = async (f: typeof a) =>
+        (await api(app, 'post', '/registration/checkouts', f.sid, { schoolYearId: w.y1, items: [{ studentId: f.kids[0], gradeId: w.g1, schoolClassType: 'S', electiveClassId: null }] })).body.id as number;
+      const [ida, idb] = [await checkout(a), await checkout(b)];
+      await Promise.all([
+        api(app, 'post', `/registration/payments/${ida}/pay`, a.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'seat-a' }),
+        api(app, 'post', `/registration/payments/${idb}/pay`, b.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'seat-b' }),
+      ]);
+      expect(await admin.studentClassAssignment.count({ where: { schoolClassId: w.cls['1-S'], schoolYearId: w.y1 } })).toBe(1);
     });
 
     it('a successful pay assigns the class and registers the student in the same step', async () => {

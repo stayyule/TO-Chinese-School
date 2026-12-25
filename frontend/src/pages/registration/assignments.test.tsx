@@ -153,6 +153,27 @@ describe('assignment page', () => {
     expect(body).toEqual({ schoolYearId: 2, gradeId: 5, schoolClassId: 11, electiveClassId: 70 })
   })
 
+  it('does not send the elective when the officer left it alone, so a paid elective is kept', async () => {
+    mockMe([...READ, 'registration.assignments.edit'])
+    let body: Record<string, unknown> = {}
+    server.use(
+      csrf,
+      yearsHandler,
+      countsHandler,
+      http.put('/api/v1/registration-office/students/8/assignment', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ studentId: 8, gradeId: 5, schoolClassId: 11, electiveClassId: 70, warning: null })
+      }),
+    )
+    open()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('combobox', { name: 'Class' }))
+    await user.click(await screen.findByTitle('一年级甲(1A)'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('The assignment was saved.')).toBeInTheDocument()
+    expect(body).toEqual({ schoolYearId: 2, gradeId: 5, schoolClassId: 11 })
+  })
+
   it('warns when the class is over its capacity but still saved', async () => {
     mockMe([...READ, 'registration.assignments.edit'])
     server.use(

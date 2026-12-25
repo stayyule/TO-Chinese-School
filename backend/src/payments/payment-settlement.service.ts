@@ -71,6 +71,7 @@ export class PaymentSettlementService {
         if (opts.inside) await opts.inside(tx);
         await tx.registrationPayment.update({ where: { id: paymentId }, data: { paid: true, updatedAt: this.clock.now(), assignmentPending: assignmentFailed } });
         if (!assignmentFailed) await this.post.run(tx, paymentId, gatewayId);
+        else await this.markRegistered(tx, paymentId); // paid students count as registered even while their class is pending
         await this.audit.record(
           {
             action: opts.auditAction,
@@ -92,5 +93,16 @@ export class PaymentSettlementService {
     }
     if (alreadyPaid && gatewayId !== null) await this.post.alertOps(null, 'possible_duplicate_charge', { paymentId, gatewayTransactionId: gatewayId });
     return { alreadyPaid };
+  }
+
+  private async markRegistered(tx: Prisma.TransactionClient, paymentId: number): Promise<void> {
+    const payment = await tx.registrationPayment.findUniqueOrThrow({ where: { id: paymentId }, select: { schoolYearId: true, studentFeePayments: { select: { studentId: true } } } });
+    const now = this.clock.now();
+    for (const { studentId } of payment.studentFeePayments) {
+      if (studentId === null || payment.schoolYearId === null) continue;
+      const flag = await tx.studentStatusFlag.findFirst({ where: { studentId, schoolYearId: payment.schoolYearId }, orderBy: { id: 'asc' } });
+      if (flag) await tx.studentStatusFlag.update({ where: { id: flag.id }, data: { registered: true, updatedAt: now } });
+      else await tx.studentStatusFlag.create({ data: { studentId, schoolYearId: payment.schoolYearId, registered: true, createdAt: now, updatedAt: now } });
+    }
   }
 }

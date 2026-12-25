@@ -1,7 +1,12 @@
 import '@testing-library/jest-dom/vitest'
+import { configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { resetCsrfToken } from '../api/client'
 import { server } from './server'
+
+// AntD pages render slowly in jsdom and the date-heavy forms type dozens of fields: the 1 s default for findBy/waitFor (the first render of a file also pays the cold module load)
+// made whole-suite runs flaky on a busy machine. A real failure still fails, only later.
+configure({ asyncUtilTimeout: 10_000 })
 
 // Unhandled requests fail the test instead of silently hitting the network.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
