@@ -58,6 +58,20 @@ describe('accounting: in-person registration payments (app connected as tocs_app
     await resetDatabase();
   });
 
+  it('refuses to record while an online charge is in flight or approved (409 PAYMENT_IN_PROGRESS), so the family cannot pay twice', async () => {
+    for (const status of [null, 'APPROVED']) {
+      const id = await checkout();
+      await admin.gatewayTransaction.create({ data: { registrationPaymentId: id, amountInCents: 1, approvalStatus: status, createdAt: new Date(), updatedAt: new Date() } });
+      const res = await record(id, { paymentMethod: 'Cash' });
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('PAYMENT_IN_PROGRESS');
+      expect((await admin.registrationPayment.findUniqueOrThrow({ where: { id } })).paid).toBe(false);
+      await admin.gatewayTransaction.deleteMany({ where: { registrationPaymentId: id } });
+      await admin.studentFeePayment.deleteMany({ where: { registrationPaymentId: id } });
+      await admin.registrationPayment.delete({ where: { id } });
+    }
+  });
+
   it('requires the in-person permissions: 401 anonymous, 403 for a parent and for the registration officer', async () => {
     const id = await checkout();
     const reg = await personWithUser(admin, app, 'reg', 'Registration Officer');

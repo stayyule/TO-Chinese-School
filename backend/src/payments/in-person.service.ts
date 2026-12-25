@@ -9,6 +9,7 @@ import { PAYMENT_INCLUDE, toPaymentView } from './checkout.service';
 import { withPayer, type InPersonPaymentView } from './payer-view';
 import type { RecordInPersonDto } from './dto/record-in-person.dto';
 import type { PaymentView } from './dto/views';
+import { assertNoLiveCharge, lockPayment } from './live-charge';
 import { PaymentSettlementService } from './payment-settlement.service';
 
 export type { InPersonPaymentView } from './payer-view';
@@ -51,6 +52,11 @@ export class InPersonService {
     if (!p.requestInPerson) throw new AppError(409, 'PAYMENT_NOT_REQUESTED', 'The parent has not asked to pay this registration in person');
     const registered = await this.prisma.studentStatusFlag.count({ where: { schoolYearId: p.schoolYearId, registered: true, studentId: { in: p.studentFeePayments.map((f) => f.studentId as number) } } });
     if (registered > 0) throw new AppError(409, 'STUDENT_ALREADY_REGISTERED', 'At least one student of this payment has already registered');
+    // An online charge in flight or approved-but-unsettled means the family is already paying: do not take cash as well.
+    await this.prisma.$transaction(async (tx) => {
+      await lockPayment(tx, id);
+      await assertNoLiveCharge(tx, id, true);
+    });
 
     const now = this.clock.now();
     const { alreadyPaid } = await this.settlement.markPaid(id, {

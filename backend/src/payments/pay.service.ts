@@ -11,17 +11,19 @@ import type { PaymentView } from './dto/views';
 import type { ChargeResult } from './gateway/payment-gateway';
 import { PaymentGateway } from './gateway/payment-gateway';
 import { IdempotencyService } from './idempotency.service';
+import { assertNoLiveCharge, lockPayment } from './live-charge';
 import { PaymentSettlementService } from './payment-settlement.service';
 import { PostPaymentService } from './post-payment';
 
 export interface PayResultView {
-  result: 'PAID' | 'DECLINED' | 'ERROR' | 'AMOUNT_CHANGED' | 'NO_CHARGE';
+  result: 'PAID' | 'DECLINED' | 'ERROR' | 'PENDING' | 'AMOUNT_CHANGED' | 'NO_CHARGE';
   payment: PaymentView;
   message: string | null;
 }
 
 const DECLINED_MESSAGE = 'The payment was declined by the bank. Please use a different card or contact the registration office.';
 const ERROR_MESSAGE = 'An error occurred while processing the payment. Please try again later or contact support.';
+const PENDING_MESSAGE = 'We could not confirm the result of the payment. Please do not pay again; check your payment history in a few minutes or contact support.';
 const CHANGED_MESSAGE = 'The amount due has changed since you last viewed it. Please review the new amount and confirm again.';
 
 /** Online payment of one registration payment (old Student::RegistrationController#submit_payment, non-elective path). */
@@ -66,15 +68,22 @@ export class PayService {
       return { status: 200, body: await view('NO_CHARGE') };
     }
 
+    // Under the payment lock: no second charge while another attempt is open or approved but unsettled (any key, any tab).
     const now = this.clock.now();
-    const row = await this.prisma.gatewayTransaction.create({ data: { registrationPaymentId: paymentId, amountInCents: total, createdAt: now, updatedAt: now } });
+    const row = await this.prisma.$transaction(async (tx) => {
+      await lockPayment(tx, paymentId);
+      if ((await tx.registrationPayment.findUniqueOrThrow({ where: { id: paymentId }, select: { paid: true } })).paid) return null;
+      await assertNoLiveCharge(tx, paymentId, true);
+      return tx.gatewayTransaction.create({ data: { registrationPaymentId: paymentId, amountInCents: total, createdAt: now, updatedAt: now } });
+    });
+    if (row === null) return { status: 200, body: await view('PAID') };
     let result: ChargeResult;
     try {
       result = await this.gateway.charge({ token, amountInCents: cents(total), orderId: row.id });
     } catch (e) {
       await this.prisma.gatewayTransaction.update({ where: { id: row.id }, data: { errorMessage: `GATEWAY_EXCEPTION: ${(e as Error).message}`.slice(0, 255), updatedAt: this.clock.now() } });
       await this.post.alertOps(null, 'gateway_exception', { paymentId, gatewayTransactionId: row.id });
-      return { status: 200, body: await view('ERROR', ERROR_MESSAGE) };
+      return { status: 200, body: await view('PENDING', PENDING_MESSAGE) }; // the gateway may have charged: unknown until reconcile
     }
     if (result.outcome === 'APPROVED') {
       await this.settlement.settleApproved(paymentId, row.id, result, { id: user.id, username: user.username });

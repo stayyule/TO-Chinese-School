@@ -9,11 +9,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ElectivePaymentDto } from './dto/elective-payment.dto';
 import { PaymentGateway, type ChargeResult } from './gateway/payment-gateway';
 import { IdempotencyService } from './idempotency.service';
+import { assertNoLiveCharge, lockPayment } from './live-charge';
 import { PaymentSettlementService } from './payment-settlement.service';
 import { PostPaymentService } from './post-payment';
 
 export interface ElectivePayResultView {
-  result: 'PAID' | 'DECLINED' | 'ERROR';
+  result: 'PAID' | 'DECLINED' | 'ERROR' | 'PENDING';
   paid: Array<{ studentId: number; amount: number }>;
   message: string | null;
 }
@@ -54,19 +55,25 @@ export class ElectivePaymentService {
     if (!feeRow || !family.registeredStudentIds.includes(studentId)) throw new AppError(422, 'STUDENT_NOT_REGISTERED', 'The student is not registered for this school year');
     const paymentId = feeRow.registrationPaymentId as number;
 
+    const current = await this.prisma.studentClassAssignment.findFirst({ where: { studentId, schoolYearId: dto.schoolYearId }, select: { electiveClassId: true } });
+    if (current?.electiveClassId != null || (feeRow.electiveClassFeeInCents ?? 0) > 0) throw new AppError(422, 'ELECTIVE_ALREADY_CHOSEN', 'The student already has an elective class this school year');
     await this.checkElective(studentId, electiveClassId, dto.schoolYearId);
     const year = await this.feeContext.loadYear(dto.schoolYearId);
     const amount = year.electiveClassFee;
 
     const now = this.clock.now();
-    const row = await this.prisma.gatewayTransaction.create({ data: { registrationPaymentId: paymentId, amountInCents: amount, createdAt: now, updatedAt: now } });
+    const row = await this.prisma.$transaction(async (tx) => {
+      await lockPayment(tx, paymentId);
+      await assertNoLiveCharge(tx, paymentId, false); // the payment itself is paid; only an unfinished attempt blocks
+      return tx.gatewayTransaction.create({ data: { registrationPaymentId: paymentId, amountInCents: amount, createdAt: now, updatedAt: now } });
+    });
     let result: ChargeResult;
     try {
       result = await this.gateway.charge({ token: dto.token, amountInCents: cents(amount), orderId: row.id });
     } catch (e) {
       await this.prisma.gatewayTransaction.update({ where: { id: row.id }, data: { errorMessage: `GATEWAY_EXCEPTION: ${(e as Error).message}`.slice(0, 255), updatedAt: this.clock.now() } });
       await this.post.alertOps(null, 'gateway_exception', { paymentId, gatewayTransactionId: row.id });
-      return { status: 200, body: { result: 'ERROR', paid: [], message: 'An error occurred while processing the payment. Please try again later or contact support.' } };
+      return { status: 200, body: { result: 'PENDING', paid: [], message: 'We could not confirm the result of the payment. Please do not pay again; contact support if it is not resolved shortly.' } };
     }
     if (result.outcome !== 'APPROVED') {
       await this.settlement.recordOutcome(row.id, result);
@@ -75,16 +82,27 @@ export class ElectivePaymentService {
       return { status: 200, body: { result: 'ERROR', paid: [], message: 'An error occurred while processing the payment. Please try again later or contact support.' } };
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await this.settlement.recordOutcome(row.id, result, tx);
-      await tx.studentFeePayment.update({ where: { id: feeRow.id }, data: { electiveClassFeeInCents: amount, updatedAt: now } });
-      await tx.registrationPayment.update({ where: { id: paymentId }, data: { grandTotalInCents: { increment: amount }, updatedAt: now } });
-      await tx.registrationPreference.updateMany({ where: { studentId, schoolYearId: dto.schoolYearId }, data: { reRegisterElectiveClassId: electiveClassId, electiveClassId, updatedAt: now } });
-      await tx.studentClassAssignment.updateMany({ where: { studentId, schoolYearId: dto.schoolYearId }, data: { electiveClassId, updatedAt: now } });
-      await this.audit.record({ action: 'payments.elective_paid', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'registration_payment', targetId: paymentId, meta: { studentId, electiveClassId, gatewayTransactionId: row.id, amountInCents: amount } }, tx);
-      await this.post.notifyElective(tx, paymentId, studentId, row.id);
-    });
+    // The approval is committed on its own first: if applying the elective fails, the money stays on record and ops is told.
+    await this.settlement.recordOutcome(row.id, result);
+    try {
+      await this.applyElective(user, { paymentId, feeRowId: feeRow.id, studentId, electiveClassId, schoolYearId: dto.schoolYearId, amount, gatewayId: row.id, now });
+    } catch (e) {
+      await this.post.alertOps(null, 'elective_apply_failed', { paymentId, gatewayTransactionId: row.id, studentId });
+      throw e;
+    }
     return { status: 200, body: { result: 'PAID', paid: [{ studentId, amount }], message: null } };
+  }
+
+  private async applyElective(user: AuthUser, a: { paymentId: number; feeRowId: number; studentId: number; electiveClassId: number; schoolYearId: number; amount: number; gatewayId: number; now: Date }): Promise<void> {
+    const { paymentId, studentId, electiveClassId, amount, now } = a;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.studentFeePayment.update({ where: { id: a.feeRowId }, data: { electiveClassFeeInCents: amount, updatedAt: now } });
+      await tx.registrationPayment.update({ where: { id: paymentId }, data: { grandTotalInCents: { increment: amount }, updatedAt: now } });
+      await tx.registrationPreference.updateMany({ where: { studentId, schoolYearId: a.schoolYearId }, data: { reRegisterElectiveClassId: electiveClassId, electiveClassId, updatedAt: now } });
+      await tx.studentClassAssignment.updateMany({ where: { studentId, schoolYearId: a.schoolYearId }, data: { electiveClassId, updatedAt: now } });
+      await this.audit.record({ action: 'payments.elective_paid', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'registration_payment', targetId: paymentId, meta: { studentId, electiveClassId, gatewayTransactionId: a.gatewayId, amountInCents: amount } }, tx);
+      await this.post.notifyElective(tx, paymentId, studentId, a.gatewayId);
+    });
   }
 
   /** Active elective this year, with room, allowed for the student's age, and Chinese AP only for grades 9-11. */

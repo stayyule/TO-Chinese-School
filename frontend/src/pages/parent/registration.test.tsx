@@ -229,6 +229,51 @@ describe('pay page', () => {
     expect(log.keys[2]).not.toBe(log.keys[1]) // a definite ERROR result renews the key
   })
 
+  it('409 IDEMPOTENCY_IN_PROGRESS keeps the key (the first request may still be charging) and tells the parent to wait', async () => {
+    mockMe(PERMS)
+    const log = { keys: [] as (string | null)[], tokens: [] as string[] }
+    let n = 0
+    server.use(
+      stored(),
+      gatewayFake(),
+      csrf,
+      payHandler(log, () => {
+        n += 1
+        if (n === 1) return HttpResponse.error()
+        return problem(409, 'IDEMPOTENCY_IN_PROGRESS')
+      }),
+    )
+    renderApp('/parent/registration/pay/41')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Pay \$420\.00$/ }))
+    await waitFor(() => expect(log.keys).toHaveLength(1))
+    await user.click(await screen.findByRole('button', { name: /Pay \$420\.00$/ }))
+    expect(await screen.findByText(/still being processed/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Pay \$420\.00$/ }))
+    await waitFor(() => expect(log.keys).toHaveLength(3))
+    expect(new Set(log.keys).size).toBe(1) // never a new key while the first attempt may still be running
+  })
+
+  it('409 PAYMENT_IN_PROGRESS and a PENDING result tell the parent not to pay again and do not navigate', async () => {
+    mockMe(PERMS)
+    const log = { keys: [] as (string | null)[], tokens: [] as string[] }
+    let n = 0
+    server.use(
+      stored(),
+      gatewayFake(),
+      csrf,
+      payHandler(log, () => (++n === 1 ? HttpResponse.json({ result: 'PENDING', payment: payment(), message: 'pending' }) : problem(409, 'PAYMENT_IN_PROGRESS'))),
+    )
+    const router = renderApp('/parent/registration/pay/41')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Pay \$420\.00$/ }))
+    expect(await screen.findByText(/still being processed/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Pay \$420\.00$/ }))
+    await waitFor(() => expect(log.keys).toHaveLength(2))
+    expect(await screen.findByText(/still being processed/)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/parent/registration/pay/41')
+  })
+
   it('409 AMOUNT_CHANGED shows the new total, does not navigate and asks again with a new key', async () => {
     mockMe(PERMS)
     const log = { keys: [] as (string | null)[], tokens: [] as string[] }

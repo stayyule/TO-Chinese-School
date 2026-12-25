@@ -101,7 +101,7 @@ describe('POST /registration/payments/:id/pay (fake gateway, app connected as to
   it('a gateway exception leaves the row pending (approval_status null) with an error message and the payment unpaid', async () => {
     const id = await createPayment();
     const res = await pay(mine.sid, id, 'tok_throw');
-    expect(res.body).toMatchObject({ result: 'ERROR', payment: { paid: false } });
+    expect(res.body).toMatchObject({ result: 'PENDING', payment: { paid: false } }); // outcome unknown: not a definite error
     const [row] = await gatewayRows(id);
     expect(row.approvalStatus).toBeNull();
     expect(row.errorMessage).toEqual(expect.any(String));
@@ -124,6 +124,37 @@ describe('POST /registration/payments/:id/pay (fake gateway, app connected as to
     expect([a.status, b.status].sort()).toEqual([200, 409]);
     expect((a.status === 409 ? a : b).body.code).toBe('IDEMPOTENCY_IN_PROGRESS');
     expect(gateway.charges).toHaveLength(1);
+  });
+
+  it('different keys on an unpaid payment: the second is refused (409 PAYMENT_IN_PROGRESS) while the first is in flight, one charge', async () => {
+    const id = await createPayment();
+    gateway.delayMs = 250;
+    const [a, b] = await Promise.all([pay(mine.sid, id, 'tok_approve', 'tab-1'), pay(mine.sid, id, 'tok_approve', 'tab-2')]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect((a.status === 409 ? a : b).body.code).toBe('PAYMENT_IN_PROGRESS');
+    expect(gateway.charges).toHaveLength(1);
+    expect(await gatewayRows(id)).toHaveLength(1);
+  });
+
+  it('an unknown outcome blocks a new charge until reconcile resolves it, then paying works', async () => {
+    const id = await createPayment();
+    expect((await pay(mine.sid, id, 'tok_throw')).body.result).toBe('PENDING');
+    const retry = await pay(mine.sid, id, 'tok_approve');
+    expect(retry.status).toBe(409);
+    expect(retry.body.code).toBe('PAYMENT_IN_PROGRESS');
+    expect(gateway.charges).toHaveLength(1);
+    clock.advanceMs(6 * 60_000);
+    expect(await reconcile.run()).toEqual({ resolved: 1 });
+    expect((await pay(mine.sid, id, 'tok_approve')).body).toMatchObject({ result: 'PAID' });
+  });
+
+  it('a charge that was approved but not yet settled blocks a new charge', async () => {
+    const id = await createPayment();
+    await admin.gatewayTransaction.create({ data: { registrationPaymentId: id, amountInCents: TOTAL, approvalStatus: 'APPROVED', createdAt: clock.now(), updatedAt: clock.now() } });
+    const res = await pay(mine.sid, id, 'tok_approve');
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PAYMENT_IN_PROGRESS');
+    expect(gateway.charges).toHaveLength(0);
   });
 
   it('two submits with different keys on a paid payment do not charge twice', async () => {

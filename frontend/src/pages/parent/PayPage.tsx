@@ -40,7 +40,18 @@ function Pay({ payment }: { payment: Payment }) {
         body: JSON.stringify({ token }),
       })
       if (res.status !== 200 && res.status !== 409) throw await toApiError(res)
-      const body = (await res.json()) as PayResult
+      const body = (await res.json()) as PayResult | { code?: string }
+      if (!('result' in body)) {
+        // A 409 problem (no result): the first request may still be charging, so its key is kept; a payment already
+        // being processed gets a fresh key later but never a charge until the server says it is free.
+        if (body.code === 'IDEMPOTENCY_IN_PROGRESS') {
+          setNotice({ kind: 'error', text: t('reg.processing') })
+          return
+        }
+        attemptKey.current = null
+        setNotice({ kind: 'error', text: body.code === 'PAYMENT_IN_PROGRESS' ? t('reg.processing') : t('reg.error') })
+        return
+      }
       qc.setQueryData(paymentKey(payment.id), body.payment)
       if (body.result === 'PAID' || body.result === 'NO_CHARGE') {
         await navigate(`/parent/registration/confirmation/${String(payment.id)}`, { replace: true })
@@ -48,6 +59,7 @@ function Pay({ payment }: { payment: Payment }) {
       }
       attemptKey.current = null
       if (body.result === 'DECLINED') setNotice({ kind: 'declined', text: t('reg.declined') })
+      else if (body.result === 'PENDING') setNotice({ kind: 'error', text: t('reg.processing') })
       else if (body.result === 'AMOUNT_CHANGED') setNotice({ kind: 'changed', text: t('reg.amountChanged') })
       else setNotice({ kind: 'error', text: t('reg.error') })
     } catch {

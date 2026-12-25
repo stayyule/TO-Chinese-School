@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
 import { seed } from '../prisma/seed';
+import { AuditService } from '../src/audit/audit.service';
 import { AppModule } from '../src/app.module';
 import { Clock, FixedClock } from '../src/common/clock';
 import { configureApp } from '../src/configure-app';
@@ -67,6 +68,32 @@ describe('POST /registration/elective-payments (fake gateway, app connected as t
     await app.close();
     await admin.$disconnect();
     await resetDatabase();
+  });
+
+  it('refuses a second elective for a student who already has one (422 ELECTIVE_ALREADY_CHOSEN), no charge', async () => {
+    await admin.studentClassAssignment.updateMany({ where: { studentId: mine.kids[0] }, data: { electiveClassId: w.cls['E-open'] } });
+    const res = await submit(mine.sid, [elective(mine.kids[0])]);
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('ELECTIVE_ALREADY_CHOSEN');
+    expect(gateway.charges).toHaveLength(0);
+  });
+
+  it('refuses while another charge on the payment is in flight (409 PAYMENT_IN_PROGRESS)', async () => {
+    await admin.gatewayTransaction.create({ data: { registrationPaymentId: paymentId, amountInCents: 5000, createdAt: clock.now(), updatedAt: clock.now() } });
+    const res = await submit(mine.sid, [elective(mine.kids[0])]);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PAYMENT_IN_PROGRESS');
+    expect(gateway.charges).toHaveLength(0);
+  });
+
+  it('an approved charge is recorded durably even when applying the elective fails afterwards', async () => {
+    jest.spyOn(app.get(AuditService), 'record').mockRejectedValueOnce(new Error('db down')); // the first audit write is inside the apply transaction
+    const res = await submit(mine.sid, [elective(mine.kids[0])]);
+    expect(res.status).toBe(500);
+    const rows = await admin.gatewayTransaction.findMany({ where: { registrationPaymentId: paymentId } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].approvalStatus).toBe('APPROVED'); // not rolled back: the money is on record, reconcile will not misread it
+    expect(await admin.mailOutbox.count({ where: { template: 'ops_alert' } })).toBeGreaterThan(0);
   });
 
   it('charges the year elective fee once and applies the elective to the fee row, payment total, preference and assignment', async () => {

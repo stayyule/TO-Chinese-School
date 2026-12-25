@@ -43,7 +43,7 @@ export interface Payment {
   students: PaymentStudent[]
   gateway: { approvalStatus: string | null; creditCardType: string | null; creditCardLastDigits: string | null; referenceNumber: string | null } | null
 }
-export type PayOutcome = 'PAID' | 'DECLINED' | 'ERROR' | 'AMOUNT_CHANGED' | 'NO_CHARGE'
+export type PayOutcome = 'PAID' | 'DECLINED' | 'ERROR' | 'PENDING' | 'AMOUNT_CHANGED' | 'NO_CHARGE'
 export interface PayResult {
   result: PayOutcome
   payment: Payment

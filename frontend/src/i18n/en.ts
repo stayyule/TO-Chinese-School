@@ -298,6 +298,7 @@ export const en = {
   'reg.noGateway': 'Online card payment is not available yet.',
   'reg.declined': 'The payment was declined by the bank. Please use a different card.',
   'reg.error': 'An error occurred while processing the payment. Please try again or contact support.',
+  'reg.processing': 'Your payment is still being processed. Please do not pay again; check your payment history in a few minutes or contact support.',
   'reg.amountChanged': 'The amount due has changed. Please review the new amount and confirm again.',
   'reg.confirmation': 'Registration complete',
   'reg.thanks': 'Thank you. A receipt was sent by email.',
