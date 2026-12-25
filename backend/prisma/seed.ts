@@ -50,6 +50,7 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.manual.read',
       'payments.manual.create',
       'reports.payments.view',
+      'school_years.read', // the charges-collected report picks a school year
       'home.panel.accounting_officer',
     ],
   ],

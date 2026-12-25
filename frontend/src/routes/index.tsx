@@ -16,6 +16,12 @@ import { HistoryPage } from '../pages/parent/HistoryPage'
 import { PayPage } from '../pages/parent/PayPage'
 import { RegistrationOptionsPage } from '../pages/parent/RegistrationOptionsPage'
 import { ReviewFeesPage } from '../pages/parent/ReviewFeesPage'
+import { ChargesCollectedPage } from '../pages/accounting/ChargesCollectedPage'
+import { InPersonPaymentsPage } from '../pages/accounting/InPersonPaymentsPage'
+import { ManualTransactionFormPage } from '../pages/accounting/ManualTransactionFormPage'
+import { ManualTransactionPage } from '../pages/accounting/ManualTransactionPage'
+import { ManualTransactionsPage } from '../pages/accounting/ManualTransactionsPage'
+import { PaymentsByDatePage } from '../pages/accounting/PaymentsByDatePage'
 import { ChangePasswordPage } from '../pages/account/ChangePasswordPage'
 import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage'
 import { ForgotUsernamePage } from '../pages/public/ForgotUsernamePage'
@@ -31,6 +37,9 @@ import { SchoolClassEditPage, SchoolClassNewPage } from '../pages/admin/SchoolCl
 import { SchoolClassesPage } from '../pages/admin/SchoolClassesPage'
 import { SchoolYearEditPage, SchoolYearNewPage } from '../pages/admin/SchoolYearFormPage'
 import { SchoolYearsPage } from '../pages/admin/SchoolYearsPage'
+import { AssignmentPage } from '../pages/registration/AssignmentPage'
+import { ClassCountsPage } from '../pages/registration/ClassCountsPage'
+import { UnassignedPage } from '../pages/registration/UnassignedPage'
 import { FamilyPage } from '../pages/registration/FamilyPage'
 import { NewFamilyPage } from '../pages/registration/NewFamilyPage'
 import { PeoplePage } from '../pages/registration/PeoplePage'
@@ -72,8 +81,18 @@ export const routes: RouteObject[] = [
               { path: 'registration/people/:personId', element: guard('people.read', <PersonPage />) },
               { path: 'registration/families/new', element: guard('families.create', <NewFamilyPage />) },
               { path: 'registration/families/:familyId', element: guard('families.read', <FamilyPage />) },
+              { path: 'registration/class-counts', element: guard('registration.assignments.read', <ClassCountsPage />) },
+              { path: 'registration/unassigned', element: guard('registration.assignments.read', <UnassignedPage />) },
+              { path: 'registration/students/:studentId/assignment', element: guard('registration.assignments.edit', <AssignmentPage />) },
               { path: 'registration/*', element: <NotFound /> },
-              { path: 'accounting/*', element: <Placeholder title="nav.accounting" /> },
+              { path: 'accounting', element: <Placeholder title="nav.accounting" /> },
+              { path: 'accounting/in-person', element: guard('payments.in_person.read', <InPersonPaymentsPage />) },
+              { path: 'accounting/manual-transactions', element: guard('payments.manual.read', <ManualTransactionsPage />) },
+              { path: 'accounting/manual-transactions/new', element: guard('payments.manual.create', <ManualTransactionFormPage />) },
+              { path: 'accounting/manual-transactions/:id', element: guard('payments.manual.read', <ManualTransactionPage />) },
+              { path: 'accounting/reports/payments-by-date', element: guard('reports.payments.view', <PaymentsByDatePage />) },
+              { path: 'accounting/reports/charges-collected', element: guard('reports.payments.view', <ChargesCollectedPage />) },
+              { path: 'accounting/*', element: <NotFound /> },
               { path: 'admin/school-years', element: guard('school_years.read', <SchoolYearsPage />) },
               { path: 'admin/school-years/new', element: guard('school_years.create', <SchoolYearNewPage />) },
               { path: 'admin/school-years/:yearId/edit', element: guard('school_years.edit', <SchoolYearEditPage />) },
