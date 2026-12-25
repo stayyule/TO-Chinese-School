@@ -56,6 +56,8 @@ const DEFS: PanelDef[] = [
     titleKey: 'panel.student_parent',
     links: [
       { labelKey: 'link.myFamily', to: PATHS.parentFamily },
+      { labelKey: 'link.register', to: PATHS.parentRegistration, permission: 'registration.self.checkout' },
+      { labelKey: 'link.paymentHistory', to: PATHS.parentPayments, permission: 'registration.self.checkout' },
       { labelKey: 'link.changePassword', to: PATHS.changePassword },
     ],
   },

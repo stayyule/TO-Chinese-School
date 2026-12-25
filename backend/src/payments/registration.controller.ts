@@ -12,6 +12,7 @@ import { ElectivePaymentService, type ElectivePayResultView } from './elective-p
 import type { PaymentView, RegistrationOptionsView } from './dto/views';
 import { IdempotencyService } from './idempotency.service';
 import { PayService, type PayResultView } from './pay.service';
+import { RegistrationInfoService, type MyAssignmentView } from './registration-info.service';
 import { RegistrationOptionsService } from './registration-options.service';
 
 function userOf(req: AuthedRequest): AuthUser {
@@ -27,7 +28,26 @@ export class RegistrationController {
     private readonly checkout: CheckoutService,
     private readonly payments: PayService,
     private readonly electives: ElectivePaymentService,
+    private readonly info: RegistrationInfoService,
   ) {}
+
+  @Get('current-year')
+  @RequirePermission('registration.self.checkout')
+  currentYear(): Promise<{ schoolYear: { id: number; name: string | null } | null }> {
+    return this.info.currentYear();
+  }
+
+  @Get('gateway-config')
+  @RequirePermission('registration.self.checkout')
+  gatewayConfig(): { gateway: 'fake' } {
+    return this.info.gatewayConfig();
+  }
+
+  @Get('my-assignments')
+  @RequirePermission('registration.self.checkout')
+  myAssignments(@IdQuery('schoolYearId') schoolYearId: number, @Req() req: AuthedRequest): Promise<MyAssignmentView[]> {
+    return this.info.myAssignments(req.user?.personId ?? null, schoolYearId);
+  }
 
   @Get('options')
   @RequirePermission('registration.self.checkout')

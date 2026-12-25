@@ -17,6 +17,8 @@ export const PATHS = {
   home: '/',
   changePassword: '/account/password',
   parentFamily: '/parent/family',
+  parentRegistration: '/parent/registration',
+  parentPayments: '/parent/payments',
   registrationPeople: '/registration/people',
   registrationNewFamily: '/registration/families/new',
   adminSchoolYears: '/admin/school-years',

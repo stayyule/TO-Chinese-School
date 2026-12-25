@@ -150,7 +150,7 @@ describe('GET /registration/options (app connected as tocs_app)', () => {
     const { sid, kids } = await family('p', [['Back', 2019, 8]]);
     await classOf(kids[0], g1, y0);
     let res = await get(`/registration/options?schoolYearId=${y1}`, sid);
-    expect(res.body.students[0]).toMatchObject({ suggestedGradeId: g2, previousGradeId: g1 });
+    expect(res.body.students[0]).toMatchObject({ suggestedGradeId: g2, suggestedGradeName: '二年级(Two)', previousGradeId: g1 });
     await admin.schoolClassActiveFlag.updateMany({ where: { schoolClassId: cls['2-S'] }, data: { active: false } }); // grade 2 has no active class
     res = await get(`/registration/options?schoolYearId=${y1}`, sid);
     expect(res.body.students[0]).toMatchObject({ suggestedGradeId: g1, previousGradeId: g1 });
@@ -203,5 +203,45 @@ describe('GET /registration/options (app connected as tocs_app)', () => {
     const res = await get(`/registration/options?schoolYearId=${y1}`, sid);
     expect(res.body.students[0].electiveClasses.map((e: { id: number }) => e.id).sort()).toEqual([cls['E-open']]);
     expect(res.body.students[0].electiveClasses[0]).toEqual({ id: cls['E-open'], name: '班E-open(Painting)' });
+  });
+  it('GET /registration/current-year names the year open for registration, or null', async () => {
+    const { sid } = await family('p', [['Amy', 2020, 8]]);
+    expect((await get('/registration/current-year')).status).toBe(401);
+    expect((await get('/registration/current-year', sidReg)).status).toBe(403);
+    let res = await get('/registration/current-year', sid);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ schoolYear: { id: y1, name: '2026-2027' } });
+    clock.set(new Date('2026-10-01T19:00:00Z')); // registration ended 2026-09-01; the earlier session has expired
+    const later = await userWithSession('late', 'Student Parent');
+    res = await get('/registration/current-year', later);
+    expect(res.body).toEqual({ schoolYear: null });
+    clock.set(new Date('2026-05-01T19:00:00Z'));
+  });
+
+  it('GET /registration/gateway-config tells the front end which gateway is configured', async () => {
+    const { sid } = await family('p', [['Amy', 2020, 8]]);
+    expect((await get('/registration/gateway-config')).status).toBe(401);
+    expect((await get('/registration/gateway-config', sidReg)).status).toBe(403);
+    const res = await get('/registration/gateway-config', sid);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ gateway: 'fake' });
+  });
+
+  it('GET /registration/my-assignments lists only the payer family students with grade, class and elective names', async () => {
+    const mine = await family('p', [['Amy', 2020, 8], ['Bo', 2019, 8]]);
+    const other = await family('o', [['Zed', 2020, 8]]);
+    await admin.studentClassAssignment.create({ data: { studentId: mine.kids[0], gradeId: g1, schoolYearId: y1, schoolClassId: cls['1-S'], electiveClassId: cls['E-open'] } });
+    await classOf(mine.kids[1], g1, y1, null); // not placed yet
+    await classOf(other.kids[0], g1, y1, cls['1-S']);
+    await classOf(mine.kids[0], g1, y0, cls['1-S']); // another year
+    expect((await get(`/registration/my-assignments?schoolYearId=${y1}`)).status).toBe(401);
+    expect((await get(`/registration/my-assignments?schoolYearId=${y1}`, sidReg)).status).toBe(403);
+    expect((await get('/registration/my-assignments?schoolYearId=x', mine.sid)).status).toBe(422);
+    const res = await get(`/registration/my-assignments?schoolYearId=${y1}`, mine.sid);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      { studentId: mine.kids[0], englishName: 'Amy Chen', chineseName: '陈Amy', gradeName: '一年级(One)', schoolClassName: '班1-S(1-S)', electiveClassName: '班E-open(Painting)' },
+      { studentId: mine.kids[1], englishName: 'Bo Chen', chineseName: '陈Bo', gradeName: '一年级(One)', schoolClassName: null, electiveClassName: null },
+    ]);
   });
 });

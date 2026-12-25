@@ -6,7 +6,19 @@ export type MenuItem = Required<MenuProps>['items'][number]
 /** Menu entries are shown only when the user holds the permission (UI hint; the API enforces access). */
 export function menuItems(can: (code: string) => boolean): MenuItem[] {
   const items: MenuItem[] = [{ key: '/', label: t('nav.home') }]
-  if (can('home.panel.student_parent')) items.push({ key: '/parent', label: t('nav.parent') })
+  if (can('home.panel.student_parent')) {
+    if (can('registration.self.checkout')) {
+      items.push({
+        key: '/parent',
+        label: t('nav.parent'),
+        children: [
+          { key: '/parent/family', label: t('nav.parent.family') },
+          { key: '/parent/registration', label: t('nav.parent.registration') },
+          { key: '/parent/payments', label: t('nav.parent.payments') },
+        ],
+      })
+    } else items.push({ key: '/parent', label: t('nav.parent') })
+  }
   if (can('people.read')) items.push({ key: '/registration/people', label: t('nav.registration') })
   if (can('home.panel.accounting_officer')) items.push({ key: '/accounting', label: t('nav.accounting') })
   const admin: MenuItem[] = []

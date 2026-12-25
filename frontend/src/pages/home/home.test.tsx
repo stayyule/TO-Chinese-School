@@ -1,5 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../test/server'
 import { renderApp, mockMe } from '../../test/render'
 import { PANELS } from './panels'
 
@@ -64,7 +66,8 @@ describe('home page', () => {
   })
 
   it('shows every link to a Super User', async () => {
-    mockMe([...PANELS.map((p) => p.permission), ...ADMIN], ['Super User'])
+    mockMe([...PANELS.map((p) => p.permission), ...ADMIN, 'registration.self.checkout'], ['Super User'])
+    server.use(http.get('/api/v1/registration/current-year', () => HttpResponse.json({ schoolYear: null })))
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Principal Resources' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Roles' })).toBeInTheDocument()

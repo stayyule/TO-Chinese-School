@@ -11,6 +11,11 @@ import { AddParentPage } from '../pages/parent/AddParentPage'
 import { EditAddressPage } from '../pages/parent/EditAddressPage'
 import { EditPersonPage } from '../pages/parent/EditPersonPage'
 import { MyFamilyPage } from '../pages/parent/MyFamilyPage'
+import { ConfirmationPage } from '../pages/parent/ConfirmationPage'
+import { HistoryPage } from '../pages/parent/HistoryPage'
+import { PayPage } from '../pages/parent/PayPage'
+import { RegistrationOptionsPage } from '../pages/parent/RegistrationOptionsPage'
+import { ReviewFeesPage } from '../pages/parent/ReviewFeesPage'
 import { ChangePasswordPage } from '../pages/account/ChangePasswordPage'
 import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage'
 import { ForgotUsernamePage } from '../pages/public/ForgotUsernamePage'
@@ -57,6 +62,11 @@ export const routes: RouteObject[] = [
               { path: 'parent/families/:familyId/parents/new', element: <RequireRoutePermission code="family.self.parent.add"><AddParentPage /></RequireRoutePermission> },
               { path: 'parent/families/:familyId/children/new', element: <RequireRoutePermission code="family.self.child.add"><AddChildPage /></RequireRoutePermission> },
               { path: 'parent/people/:personId/edit', element: <RequireRoutePermission code="person.self.edit"><EditPersonPage /></RequireRoutePermission> },
+              { path: 'parent/registration', element: guard('registration.self.checkout', <RegistrationOptionsPage />) },
+              { path: 'parent/registration/review/:paymentId', element: guard('registration.self.checkout', <ReviewFeesPage />) },
+              { path: 'parent/registration/pay/:paymentId', element: guard('registration.self.checkout', <PayPage />) },
+              { path: 'parent/registration/confirmation/:paymentId', element: guard('registration.self.checkout', <ConfirmationPage />) },
+              { path: 'parent/payments', element: guard('registration.self.checkout', <HistoryPage />) },
               { path: 'parent/*', element: <NotFound /> },
               { path: 'registration/people', element: guard('people.read', <PeoplePage />) },
               { path: 'registration/people/:personId', element: guard('people.read', <PersonPage />) },

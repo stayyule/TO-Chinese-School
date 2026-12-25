@@ -2,6 +2,7 @@ import { Card, Space, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import { useMe } from '../../auth/useMe'
 import { t } from '../../i18n'
+import { MyAssignmentsCard } from './MyAssignmentsCard'
 import { PANELS } from './panels'
 
 /** One card per role panel the user holds (the API decides what each link may do). */
@@ -10,6 +11,7 @@ export function HomePage() {
   const visible = PANELS.filter((p) => can(p.permission))
   return (
     <Space orientation="vertical" size="middle" style={{ display: 'flex' }}>
+      {can('registration.self.checkout') && <MyAssignmentsCard />}
       {visible.map((panel) => {
         const links = panel.links.filter((l) => !l.permission || can(l.permission))
         return (

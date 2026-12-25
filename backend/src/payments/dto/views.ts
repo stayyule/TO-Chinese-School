@@ -13,6 +13,7 @@ export interface ClassTypeOption {
 
 export interface StudentOption extends StudentRef {
   suggestedGradeId: number;
+  suggestedGradeName: string;
   previousGradeId: number | null;
   gradeFull: boolean;
   classTypes: ClassTypeOption[];

@@ -15,6 +15,7 @@ import { PayService } from './pay.service';
 import { PaymentSettlementService } from './payment-settlement.service';
 import { ReconcileService } from './reconcile.service';
 import { RegistrationController } from './registration.controller';
+import { RegistrationInfoService } from './registration-info.service';
 import { RegistrationOptionsService } from './registration-options.service';
 
 /** Registration checkout, online payment (fake gateway for now), in-person payments, manual transactions and payment reports. */
@@ -23,6 +24,7 @@ import { RegistrationOptionsService } from './registration-options.service';
   controllers: [RegistrationController, AccountingController],
   providers: [
     RegistrationOptionsService,
+    RegistrationInfoService,
     CheckoutService,
     IdempotencyService,
     PayService,

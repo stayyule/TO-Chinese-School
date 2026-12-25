@@ -149,6 +149,7 @@ export class RegistrationOptionsService {
       students.push({
         ...ref(p),
         suggestedGradeId: gradeId,
+        suggestedGradeName: `${grade.chineseName ?? ''}(${grade.englishName ?? ''})`,
         previousGradeId: previous?.gradeId ?? null,
         gradeFull: count(assignments, (a) => a.gradeId === gradeId) >= classes.reduce((n, c) => n + c.maxSize, 0),
         classTypes: types.map((type) => ({ type, full: full(type) })),
