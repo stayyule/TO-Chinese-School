@@ -25,7 +25,7 @@ const years = [
   { id: 2, name: '2097-2098', endDate: '2098-06-30' },
   { id: 3, name: '2098-2099', endDate: '2099-06-30' },
 ]
-const yearsHandler = http.get('/api/v1/school-years', () => HttpResponse.json(years))
+const yearsHandler = http.get('/api/v1/school-years/names', () => HttpResponse.json(years))
 
 const forbidden = /don't have access to this page/
 

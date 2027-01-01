@@ -45,6 +45,7 @@ import { ClassCountsPage } from '../pages/registration/ClassCountsPage'
 import { UnassignedPage } from '../pages/registration/UnassignedPage'
 import { FamilyPage } from '../pages/registration/FamilyPage'
 import { NewFamilyPage } from '../pages/registration/NewFamilyPage'
+import { ActiveClassesPage, ActiveStudentsPage, DailySummaryPage, GradesPage, InstructorDiscountsPage, IntegrityPage, SiblingsPage, StaffAssignmentsPage } from '../pages/office/pages'
 import { PeoplePage } from '../pages/registration/PeoplePage'
 import { PersonPage } from '../pages/registration/PersonPage'
 
@@ -85,7 +86,7 @@ export const routes: RouteObject[] = [
               { path: 'registration/people/:personId', element: guard('people.read', <PersonPage />) },
               { path: 'registration/families/new', element: guard('families.create', <NewFamilyPage />) },
               { path: 'registration/families/:familyId', element: guard('families.read', <FamilyPage />) },
-              { path: 'registration/class-counts', element: guard('registration.assignments.read', <ClassCountsPage />) },
+              { path: 'registration/class-counts', element: guard('classes.counts.read', <ClassCountsPage />) },
               { path: 'registration/unassigned', element: guard('registration.assignments.read', <UnassignedPage />) },
               { path: 'registration/students/:studentId/assignment', element: guard('registration.assignments.edit', <AssignmentPage />) },
               { path: 'registration/*', element: <NotFound /> },
@@ -110,6 +111,14 @@ export const routes: RouteObject[] = [
               { path: 'admin/*', element: <NotFound /> },
               { path: 'withdrawals', element: guard('withdrawals.read', <WithdrawalsPage />) },
               { path: 'withdrawals/:requestId', element: guard('withdrawals.read', <WithdrawalPage />) },
+              { path: 'office/active-classes', element: guard('classes.active.read', <ActiveClassesPage />) },
+              { path: 'office/active-students', element: guard('reports.registration.view', <ActiveStudentsPage />) },
+              { path: 'office/registration-integrity', element: guard('reports.registration.view', <IntegrityPage />) },
+              { path: 'office/siblings', element: guard('reports.registration.view', <SiblingsPage />) },
+              { path: 'office/daily-summary', element: guard('reports.daily_summary.view', <DailySummaryPage />) },
+              { path: 'office/instructor-discounts', element: guard('reports.instructor_discount.view', <InstructorDiscountsPage />) },
+              { path: 'office/staff-assignments', element: guard('staff_assignments.read', <StaffAssignmentsPage />) },
+              { path: 'office/grades', element: guard('grades.read', <GradesPage />) },
               { path: 'instruction/*', element: <Placeholder title="nav.instruction" /> },
               { path: 'communication/*', element: <Placeholder title="nav.communication" /> },
               { path: '*', element: <NotFound /> },

@@ -6,11 +6,11 @@ import { server } from '../../test/server'
 import { csrf, mockMe, problem, renderApp } from '../../test/render'
 
 const forbidden = /don't have access to this page/
-const READ = ['registration.assignments.read']
+const READ = ['registration.assignments.read', 'classes.counts.read']
 
 // Oldest first as the API lists them; far-future end date keeps "current year" stable as time passes.
 const years = [{ id: 2, name: '2097-2098', endDate: '2098-06-30' }]
-const yearsHandler = http.get('/api/v1/school-years', () => HttpResponse.json(years))
+const yearsHandler = http.get('/api/v1/school-years/names', () => HttpResponse.json(years))
 
 const counts = {
   grades: [

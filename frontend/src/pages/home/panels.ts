@@ -1,4 +1,5 @@
 import { t, type MessageKey } from '../../i18n'
+import { OFFICE_LINKS } from '../office/links'
 import { PATHS } from '../../routes/paths'
 
 export interface Panel {
@@ -17,26 +18,30 @@ interface PanelDef {
  * Home panels keyed by their home.panel.* permission. Only features that exist in this phase are linked;
  * links for later phases (class counts, reports, withdrawals, library, track events...) are added with them.
  */
+const office = (...names: string[]): PanelDef['links'] =>
+  OFFICE_LINKS.filter((l) => names.includes(l.to.slice('/office/'.length))).map((l) => ({ labelKey: l.key, to: l.to, permission: l.permission }))
+const counts = { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'classes.counts.read' } as const
+
 const DEFS: PanelDef[] = [
   {
     permission: 'home.panel.principal',
     titleKey: 'panel.principal',
-    links: [
+    links: [counts, ...office('active-classes', 'daily-summary', 'staff-assignments'), 
       { labelKey: 'link.schoolYears', to: PATHS.adminSchoolYears, permission: 'school_years.read' },
       { labelKey: 'link.roles', to: PATHS.adminRoles, permission: 'access.roles.read' },
       { labelKey: 'link.invitations', to: PATHS.adminInvitations, permission: 'auth.invitations.create' },
     ],
   },
-  { permission: 'home.panel.academic_vice_principal', titleKey: 'panel.academic_vice_principal', links: [] },
+  { permission: 'home.panel.academic_vice_principal', titleKey: 'panel.academic_vice_principal', links: [counts, ...office('active-classes')] },
   {
     permission: 'home.panel.registration_officer',
     titleKey: 'panel.registration_officer',
-    links: [
+    links: [...office('active-classes', 'active-students', 'registration-integrity', 'siblings', 'daily-summary', 'grades'), 
       { labelKey: 'link.listPeople', to: PATHS.registrationPeople, permission: 'people.read' },
       { labelKey: 'link.registerFamily', to: PATHS.registrationNewFamily, permission: 'families.create' },
       { labelKey: 'link.schoolYears', to: PATHS.adminSchoolYears, permission: 'school_years.read' },
       { labelKey: 'link.schoolClasses', to: PATHS.adminSchoolClasses, permission: 'school_classes.read' },
-      { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'registration.assignments.read' },
+      { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'classes.counts.read' },
       { labelKey: 'nav.registration.unassigned', to: '/registration/unassigned', permission: 'registration.assignments.read' },
       { labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' },
     ],
@@ -44,7 +49,7 @@ const DEFS: PanelDef[] = [
   {
     permission: 'home.panel.accounting_officer',
     titleKey: 'panel.accounting_officer',
-    links: [
+    links: [counts, ...office('daily-summary', 'instructor-discounts'), 
       { labelKey: 'nav.accounting.inPerson', to: '/accounting/in-person', permission: 'payments.in_person.read' },
       { labelKey: 'nav.accounting.manual', to: '/accounting/manual-transactions', permission: 'payments.manual.read' },
       { labelKey: 'nav.accounting.paymentsByDate', to: '/accounting/reports/payments-by-date', permission: 'reports.payments.view' },
@@ -52,12 +57,12 @@ const DEFS: PanelDef[] = [
       { labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' },
     ],
   },
-  { permission: 'home.panel.activity_officer', titleKey: 'panel.activity_officer', links: [] },
-  { permission: 'home.panel.communication_officer', titleKey: 'panel.communication_officer', links: [] },
+  { permission: 'home.panel.activity_officer', titleKey: 'panel.activity_officer', links: [counts, ...office('active-classes')] },
+  { permission: 'home.panel.communication_officer', titleKey: 'panel.communication_officer', links: [counts] },
   {
     permission: 'home.panel.instruction_officer',
     titleKey: 'panel.instruction_officer',
-    links: [
+    links: [counts, ...office('active-classes'), 
       { labelKey: 'link.listPeople', to: PATHS.registrationPeople, permission: 'people.read' },
       { labelKey: 'link.schoolClasses', to: PATHS.adminSchoolClasses, permission: 'school_classes.read' },
     ],

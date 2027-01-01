@@ -24,7 +24,7 @@ describe('PANELS', () => {
   })
 })
 
-const PHASE2 = ['registration.assignments.read', 'payments.in_person.read', 'payments.manual.read', 'reports.payments.view']
+const PHASE2 = ['registration.assignments.read', 'classes.counts.read', 'classes.active.read', 'reports.registration.view', 'reports.daily_summary.view', 'reports.instructor_discount.view', 'staff_assignments.read', 'grades.read', 'payments.in_person.read', 'payments.manual.read', 'reports.payments.view']
 
 describe('home page', () => {
   it('shows only the Student Parent panel to a Student Parent', async () => {

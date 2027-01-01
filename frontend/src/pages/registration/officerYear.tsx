@@ -2,14 +2,14 @@ import { Select, Space, Typography } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { t } from '../../i18n'
 import { QueryBoundary } from '../QueryBoundary'
-import { currentAndNextYear, pacificTodayIso, useSchoolYears } from '../admin/years'
+import { currentAndNextYear, pacificTodayIso, useSchoolYearNames } from '../admin/years'
 
 /**
  * Staff pages that work on one school year: a year picker (default: the current year, else the first listed) and the
- * page body for the chosen year. Needs `school_years.read` (Registration and Accounting officers hold it).
+ * page body for the chosen year. Any signed-in user can list the year names.
  */
 export function WithYear({ children }: { children: (schoolYearId: number) => ReactNode }) {
-  const years = useSchoolYears()
+  const years = useSchoolYearNames()
   const [chosen, setChosen] = useState<number | null>(null)
   return (
     <QueryBoundary query={years}>

@@ -6,7 +6,7 @@ import { csrf, mockMe, renderApp } from '../../test/render'
 import { server } from '../../test/server'
 
 const handlers = [
-  http.get('/api/v1/school-years', () => HttpResponse.json([{ id: 2, name: '2097-2098', endDate: '2098-06-30' }])),
+  http.get('/api/v1/school-years/names', () => HttpResponse.json([{ id: 2, name: '2097-2098', endDate: '2098-06-30' }])),
   http.get('/api/v1/registration-office/class-counts', () =>
     HttpResponse.json({
       grades: [{ gradeId: 5, name: '一年级(One)', count: 1, classes: [] }],
@@ -19,7 +19,7 @@ const handlers = [
 
 describe('EC classes and "no grade"', () => {
   it('lists the EC classes with their counts', async () => {
-    mockMe(['registration.assignments.read'])
+    mockMe(['classes.counts.read'])
     server.use(...handlers)
     renderApp('/registration/class-counts')
     expect(await screen.findByText('日常中文(EC)')).toBeInTheDocument()

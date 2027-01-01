@@ -1,5 +1,6 @@
 import type { MenuProps } from 'antd'
 import { t } from '../i18n'
+import { OFFICE_LINKS } from '../pages/office/links'
 
 export type MenuItem = Required<MenuProps>['items'][number]
 
@@ -18,12 +19,10 @@ export function menuItems(can: (code: string) => boolean): MenuItem[] {
   }
   const office: MenuItem[] = []
   if (can('people.read')) office.push({ key: '/registration/people', label: t('nav.registration.people') })
-  if (can('registration.assignments.read')) {
-    office.push({ key: '/registration/class-counts', label: t('nav.registration.classCounts') })
-    office.push({ key: '/registration/unassigned', label: t('nav.registration.unassigned') })
-  }
+  if (can('classes.counts.read')) office.push({ key: '/registration/class-counts', label: t('nav.registration.classCounts') })
+  if (can('registration.assignments.read')) office.push({ key: '/registration/unassigned', label: t('nav.registration.unassigned') })
   // People alone keeps the single "Registration" entry; the group appears once there is more to show.
-  if (can('registration.assignments.read')) items.push({ key: '/registration', label: t('nav.registration'), children: office })
+  if (office.some((i) => i?.key !== '/registration/people')) items.push({ key: '/registration', label: t('nav.registration'), children: office })
   else if (can('people.read')) items.push({ key: '/registration/people', label: t('nav.registration') })
   const accounting: MenuItem[] = []
   if (can('payments.in_person.read')) accounting.push({ key: '/accounting/in-person', label: t('nav.accounting.inPerson') })
@@ -34,6 +33,8 @@ export function menuItems(can: (code: string) => boolean): MenuItem[] {
   }
   if (accounting.length > 0) items.push({ key: '/accounting', label: t('nav.accounting'), children: accounting })
   else if (can('home.panel.accounting_officer')) items.push({ key: '/accounting', label: t('nav.accounting') })
+  const reports = OFFICE_LINKS.filter((l) => can(l.permission)).map((l) => ({ key: l.to, label: t(l.key) }))
+  if (reports.length > 0) items.push({ key: '/office', label: t('nav.reports'), children: reports })
   if (can('withdrawals.read')) items.push({ key: '/withdrawals', label: t('nav.withdrawals') })
   const admin: MenuItem[] = []
   if (can('school_years.read')) admin.push({ key: '/admin/school-years', label: t('nav.admin.schoolYears') })
