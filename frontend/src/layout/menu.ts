@@ -1,5 +1,6 @@
 import type { MenuProps } from 'antd'
 import { t } from '../i18n'
+import { DOWNLOAD_PERMISSIONS } from '../pages/downloads/catalog'
 import { OFFICE_LINKS } from '../pages/office/links'
 
 export type MenuItem = Required<MenuProps>['items'][number]
@@ -43,6 +44,6 @@ export function menuItems(can: (code: string) => boolean): MenuItem[] {
   if (can('auth.invitations.create')) admin.push({ key: '/admin/invitations', label: t('nav.admin.invitations') })
   if (admin.length > 0) items.push({ key: '/admin', label: t('nav.admin'), children: admin })
   if (can('home.panel.instructor') || can('home.panel.instruction_officer')) items.push({ key: '/instruction', label: t('nav.instruction') })
-  if (can('home.panel.communication_officer')) items.push({ key: '/communication', label: t('nav.communication') })
+  if (DOWNLOAD_PERMISSIONS.some(can)) items.push({ key: '/downloads', label: t('nav.downloads') })
   return items
 }

@@ -1,3 +1,4 @@
+import { API_BASE } from '../../api/client'
 import { Table, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import { useMe } from '../../auth/useMe'
@@ -285,9 +286,22 @@ interface ActiveStudent extends StudentLink {
   electiveName: string | null
 }
 
+function StudentsByNamePdf() {
+  const { can } = useMe()
+  if (!can('documents.student_lists')) return null
+  return (
+    <Typography.Paragraph>
+      <a href={`${API_BASE}/documents/students-by-name.pdf`} download>
+        {t('dl.byName')} (PDF)
+      </a>
+    </Typography.Paragraph>
+  )
+}
+
 export function ActiveStudentsPage() {
   return (
     <OfficePage title={t('office.activeStudents')}>
+      <StudentsByNamePdf />
       <Loaded<ActiveStudent[]> path="/office/active-students">
         {(rows) => (
           <Table<ActiveStudent>

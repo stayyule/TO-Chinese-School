@@ -32,6 +32,7 @@ import { RegisterPage } from '../pages/public/RegisterPage'
 import { RegisterWithInvitationPage } from '../pages/public/RegisterWithInvitationPage'
 import { ResetPasswordPage } from '../pages/public/ResetPasswordPage'
 import { SignInPage } from '../pages/public/SignInPage'
+import { DownloadsPage } from '../pages/downloads/DownloadsPage'
 import { ClassPage } from '../pages/instruction/ClassPage'
 import { FinalMarksPage } from '../pages/instruction/FinalMarksPage'
 import { MyClassesPage } from '../pages/instruction/MyClassesPage'
@@ -136,7 +137,7 @@ export const routes: RouteObject[] = [
               { path: 'instruction/classes/:classId/final-marks', element: guard('instruction.classes.read_own', <FinalMarksPage />) },
               { path: 'instruction/previous-marks', element: guard('instruction.marks.manage', <PreviousMarksPage />) },
               { path: 'instruction/*', element: <NotFound /> },
-              { path: 'communication/*', element: <Placeholder title="nav.communication" /> },
+              { path: 'downloads', element: <DownloadsPage /> },
               { path: '*', element: <NotFound /> },
             ],
           },
