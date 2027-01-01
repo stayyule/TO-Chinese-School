@@ -163,7 +163,8 @@ describe('manual transactions', () => {
     await userEvent.type(screen.getByLabelText('Amount'), '25.00')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('This field is required')).toBeInTheDocument()
-    expect(screen.getByText('This value is out of range')).toBeInTheDocument()
+    // Each Form.Item shows its error after its own timer, so the second one can arrive a tick later.
+    expect(await screen.findByText('This value is out of range')).toBeInTheDocument()
   })
 
   it('does not send a malformed amount', async () => {
