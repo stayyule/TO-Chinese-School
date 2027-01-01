@@ -32,6 +32,9 @@ import { RegisterPage } from '../pages/public/RegisterPage'
 import { RegisterWithInvitationPage } from '../pages/public/RegisterWithInvitationPage'
 import { ResetPasswordPage } from '../pages/public/ResetPasswordPage'
 import { SignInPage } from '../pages/public/SignInPage'
+import { ConsentSamplePage, ContactPage, PrivacyPage } from '../pages/public/InfoPages'
+import { RegistrationPaymentPage } from '../pages/accounting/RegistrationPaymentPage'
+import { ParentTransactionPage } from '../pages/parent/ParentTransactions'
 import { BookChargesPage } from '../pages/admin/BookChargesPage'
 import { InvitePage } from '../pages/admin/InvitePage'
 import { RoleDetailPage } from '../pages/admin/RoleDetailPage'
@@ -56,6 +59,9 @@ export const routes: RouteObject[] = [
     element: <Root />,
     children: [
       { path: '/signin', element: <SignInPage /> },
+      { path: '/contact', element: <ContactPage /> },
+      { path: '/privacy', element: <PrivacyPage /> },
+      { path: '/consent-sample', element: <ConsentSamplePage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/forgot-username', element: <ForgotUsernamePage /> },
@@ -80,6 +86,7 @@ export const routes: RouteObject[] = [
               { path: 'parent/registration/pay/:paymentId', element: guard('registration.self.checkout', <PayPage />) },
               { path: 'parent/registration/confirmation/:paymentId', element: guard('registration.self.checkout', <ConfirmationPage />) },
               { path: 'parent/payments', element: guard('registration.self.checkout', <HistoryPage />) },
+              { path: 'parent/transactions/:id', element: guard('registration.self.checkout', <ParentTransactionPage />) },
               { path: 'parent/withdraw', element: guard('withdrawals.self.manage', <WithdrawPage />) },
               { path: 'parent/*', element: <NotFound /> },
               { path: 'registration/people', element: guard('people.read', <PeoplePage />) },
@@ -97,6 +104,7 @@ export const routes: RouteObject[] = [
               { path: 'accounting/manual-transactions/:id', element: guard('payments.manual.read', <ManualTransactionPage />) },
               { path: 'accounting/reports/payments-by-date', element: guard('reports.payments.view', <PaymentsByDatePage />) },
               { path: 'accounting/reports/charges-collected', element: guard('reports.payments.view', <ChargesCollectedPage />) },
+              { path: 'accounting/registration-payments/:id', element: guard('payments.detail.read', <RegistrationPaymentPage />) },
               { path: 'accounting/*', element: <NotFound /> },
               { path: 'admin/school-years', element: guard('school_years.read', <SchoolYearsPage />) },
               { path: 'admin/school-years/new', element: guard('school_years.create', <SchoolYearNewPage />) },

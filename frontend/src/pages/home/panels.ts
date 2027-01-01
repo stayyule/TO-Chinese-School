@@ -44,6 +44,8 @@ const DEFS: PanelDef[] = [
       { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'classes.counts.read' },
       { labelKey: 'nav.registration.unassigned', to: '/registration/unassigned', permission: 'registration.assignments.read' },
       { labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' },
+      { labelKey: 'nav.accounting.inPerson', to: '/accounting/in-person', permission: 'payments.in_person.read' },
+      { labelKey: 'nav.accounting.manual', to: '/accounting/manual-transactions', permission: 'payments.manual.read' },
     ],
   },
   {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatCents } from '../../lib/money'
 import { t } from '../../i18n'
 import { QueryBoundary } from '../QueryBoundary'
+import { ParentTransactionsList } from './ParentTransactions'
 import { studentName, useHistory, type Payment } from './registration'
 
 /** The family's paid payments, newest first as the server sends them. */
@@ -30,6 +31,7 @@ export function HistoryPage() {
           )
         }
       </QueryBoundary>
+      <ParentTransactionsList />
     </>
   )
 }

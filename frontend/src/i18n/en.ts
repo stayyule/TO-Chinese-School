@@ -465,6 +465,15 @@ export const en = {
   'office.registrationFee': 'Registration',
   'office.total': 'Total',
   'office.location': 'Location',
+  'history.title': 'Payments and transactions',
+  'history.none': 'No payments or transactions.',
+  'history.viewPayment': 'View payment',
+  'history.view': 'View',
+  'history.enterManual': 'Enter manual transaction',
+  'history.payment': 'Registration payment',
+  'history.other': 'Other payments and refunds',
+  'link.contact': 'Contact us',
+  'link.privacy': 'Privacy policy',
 } as const
 
 export type MessageKey = keyof typeof en

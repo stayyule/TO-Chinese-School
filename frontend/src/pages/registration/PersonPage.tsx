@@ -13,6 +13,7 @@ import { fill } from '../public/shared'
 import { AddressBlock } from './blocks'
 import { AddressFormCard, PersonFormCard } from './forms'
 import { InstructorAssignmentsCard } from './InstructorAssignmentsCard'
+import { TransactionsCard } from './TransactionsCard'
 import { usePerson, type PersonDetail } from './staff'
 
 type Editing = 'person' | 'address' | null
@@ -87,6 +88,7 @@ function PersonDetails({ person }: { person: PersonDetail }) {
         )}
       </Space>
       {can('instructor_assignments.read') && <InstructorAssignmentsCard personId={person.id} />}
+      {can('people.transactions.read') && <TransactionsCard personId={person.id} />}
     </>
   )
 }
