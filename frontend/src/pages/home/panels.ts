@@ -38,6 +38,7 @@ const DEFS: PanelDef[] = [
       { labelKey: 'link.schoolClasses', to: PATHS.adminSchoolClasses, permission: 'school_classes.read' },
       { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'registration.assignments.read' },
       { labelKey: 'nav.registration.unassigned', to: '/registration/unassigned', permission: 'registration.assignments.read' },
+      { labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' },
     ],
   },
   {
@@ -48,6 +49,7 @@ const DEFS: PanelDef[] = [
       { labelKey: 'nav.accounting.manual', to: '/accounting/manual-transactions', permission: 'payments.manual.read' },
       { labelKey: 'nav.accounting.paymentsByDate', to: '/accounting/reports/payments-by-date', permission: 'reports.payments.view' },
       { labelKey: 'nav.accounting.chargesCollected', to: '/accounting/reports/charges-collected', permission: 'reports.payments.view' },
+      { labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' },
     ],
   },
   { permission: 'home.panel.activity_officer', titleKey: 'panel.activity_officer', links: [] },
@@ -61,7 +63,7 @@ const DEFS: PanelDef[] = [
     ],
   },
   { permission: 'home.panel.instructor', titleKey: 'panel.instructor', links: [] },
-  { permission: 'home.panel.pva', titleKey: 'panel.pva', links: [] },
+  { permission: 'home.panel.pva', titleKey: 'panel.pva', links: [{ labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' }] },
   {
     permission: 'home.panel.student_parent',
     titleKey: 'panel.student_parent',
@@ -69,6 +71,7 @@ const DEFS: PanelDef[] = [
       { labelKey: 'link.myFamily', to: PATHS.parentFamily },
       { labelKey: 'link.register', to: PATHS.parentRegistration, permission: 'registration.self.checkout' },
       { labelKey: 'link.paymentHistory', to: PATHS.parentPayments, permission: 'registration.self.checkout' },
+      { labelKey: 'nav.parent.withdraw', to: '/parent/withdraw', permission: 'withdrawals.self.manage' },
       { labelKey: 'link.changePassword', to: PATHS.changePassword },
     ],
   },

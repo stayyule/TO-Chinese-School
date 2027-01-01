@@ -68,6 +68,13 @@ export class WithdrawalOfficeController {
     return this.approval.list(schoolYearId);
   }
 
+  /** Its own year list: PVA reads requests without holding school_years.read. */
+  @Get('years')
+  @RequirePermission('withdrawals.read')
+  years(): Promise<Array<{ id: number; name: string | null }>> {
+    return this.approval.years();
+  }
+
   @Get(':id')
   @RequirePermission('withdrawals.read')
   show(@IdParam('id') id: number): Promise<WithdrawRequestView> {

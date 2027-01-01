@@ -7,16 +7,13 @@ export type MenuItem = Required<MenuProps>['items'][number]
 export function menuItems(can: (code: string) => boolean): MenuItem[] {
   const items: MenuItem[] = [{ key: '/', label: t('nav.home') }]
   if (can('home.panel.student_parent')) {
+    const pages: MenuItem[] = []
     if (can('registration.self.checkout')) {
-      items.push({
-        key: '/parent',
-        label: t('nav.parent'),
-        children: [
-          { key: '/parent/family', label: t('nav.parent.family') },
-          { key: '/parent/registration', label: t('nav.parent.registration') },
-          { key: '/parent/payments', label: t('nav.parent.payments') },
-        ],
-      })
+      pages.push({ key: '/parent/registration', label: t('nav.parent.registration') }, { key: '/parent/payments', label: t('nav.parent.payments') })
+    }
+    if (can('withdrawals.self.manage')) pages.push({ key: '/parent/withdraw', label: t('nav.parent.withdraw') })
+    if (pages.length > 0) {
+      items.push({ key: '/parent', label: t('nav.parent'), children: [{ key: '/parent/family', label: t('nav.parent.family') }, ...pages] })
     } else items.push({ key: '/parent', label: t('nav.parent') })
   }
   const office: MenuItem[] = []
@@ -37,6 +34,7 @@ export function menuItems(can: (code: string) => boolean): MenuItem[] {
   }
   if (accounting.length > 0) items.push({ key: '/accounting', label: t('nav.accounting'), children: accounting })
   else if (can('home.panel.accounting_officer')) items.push({ key: '/accounting', label: t('nav.accounting') })
+  if (can('withdrawals.read')) items.push({ key: '/withdrawals', label: t('nav.withdrawals') })
   const admin: MenuItem[] = []
   if (can('school_years.read')) admin.push({ key: '/admin/school-years', label: t('nav.admin.schoolYears') })
   if (can('school_classes.read')) admin.push({ key: '/admin/school-classes', label: t('nav.admin.schoolClasses') })

@@ -16,6 +16,9 @@ import { HistoryPage } from '../pages/parent/HistoryPage'
 import { PayPage } from '../pages/parent/PayPage'
 import { RegistrationOptionsPage } from '../pages/parent/RegistrationOptionsPage'
 import { ReviewFeesPage } from '../pages/parent/ReviewFeesPage'
+import { WithdrawPage } from '../pages/parent/WithdrawPage'
+import { WithdrawalPage } from '../pages/withdrawals/WithdrawalPage'
+import { WithdrawalsPage } from '../pages/withdrawals/WithdrawalsPage'
 import { ChargesCollectedPage } from '../pages/accounting/ChargesCollectedPage'
 import { InPersonPaymentsPage } from '../pages/accounting/InPersonPaymentsPage'
 import { ManualTransactionFormPage } from '../pages/accounting/ManualTransactionFormPage'
@@ -76,6 +79,7 @@ export const routes: RouteObject[] = [
               { path: 'parent/registration/pay/:paymentId', element: guard('registration.self.checkout', <PayPage />) },
               { path: 'parent/registration/confirmation/:paymentId', element: guard('registration.self.checkout', <ConfirmationPage />) },
               { path: 'parent/payments', element: guard('registration.self.checkout', <HistoryPage />) },
+              { path: 'parent/withdraw', element: guard('withdrawals.self.manage', <WithdrawPage />) },
               { path: 'parent/*', element: <NotFound /> },
               { path: 'registration/people', element: guard('people.read', <PeoplePage />) },
               { path: 'registration/people/:personId', element: guard('people.read', <PersonPage />) },
@@ -104,6 +108,8 @@ export const routes: RouteObject[] = [
               { path: 'admin/roles/:roleId', element: guard('access.roles.read', <RoleDetailPage />) },
               { path: 'admin/invitations', element: guard('auth.invitations.create', <InvitePage />) },
               { path: 'admin/*', element: <NotFound /> },
+              { path: 'withdrawals', element: guard('withdrawals.read', <WithdrawalsPage />) },
+              { path: 'withdrawals/:requestId', element: guard('withdrawals.read', <WithdrawalPage />) },
               { path: 'instruction/*', element: <Placeholder title="nav.instruction" /> },
               { path: 'communication/*', element: <Placeholder title="nav.communication" /> },
               { path: '*', element: <NotFound /> },

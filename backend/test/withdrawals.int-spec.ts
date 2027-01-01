@@ -252,6 +252,13 @@ describe('withdrawals (app connected as tocs_app)', () => {
       expect(await admin.withdrawalRecord.count()).toBe(0);
     });
 
+    it('lists the school years for PVA, who cannot read the school year pages', async () => {
+      const pva = await personWithUser(admin, app, 'wpva', 'PVA', (await admin.person.create({ data: { englishFirstName: 'Pv', englishLastName: 'A' } })).id);
+      const res = await office('get', '/years', pva);
+      expect(res.status).toBe(200);
+      expect(res.body).toContainEqual({ id: w.y1, name: '2026-2027' });
+    });
+
     it('lets accounting read but not decide, and refuses parents', async () => {
       await enrol(fam.kids);
       const req = await submit(items(fam.kids[0]));

@@ -68,7 +68,7 @@ describe('home page', () => {
   })
 
   it('shows every link to a Super User', async () => {
-    mockMe([...PANELS.map((p) => p.permission), ...ADMIN, ...PHASE2, 'registration.self.checkout'], ['Super User'])
+    mockMe([...PANELS.map((p) => p.permission), ...ADMIN, ...PHASE2, 'registration.self.checkout', 'withdrawals.read', 'withdrawals.self.manage'], ['Super User'])
     server.use(http.get('/api/v1/registration/current-year', () => HttpResponse.json({ schoolYear: null })))
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Principal Resources' })).toBeInTheDocument()

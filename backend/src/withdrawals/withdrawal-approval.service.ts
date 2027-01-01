@@ -31,6 +31,10 @@ export class WithdrawalApprovalService {
     private readonly outbox: OutboxService,
   ) {}
 
+  years(): Promise<Array<{ id: number; name: string | null }>> {
+    return this.prisma.schoolYear.findMany({ select: { id: true, name: true }, orderBy: [{ startDate: 'desc' }, { id: 'desc' }] });
+  }
+
   list(schoolYearId: number): Promise<WithdrawRequestView[]> {
     return requestViews(this.prisma, { schoolYearId });
   }
