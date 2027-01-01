@@ -3,6 +3,8 @@
 *
 !backend/
 !frontend/
+# The Chinese font of the PDF forms.
+!chineseschool/lib/data/fonts/ArialUnicode.ttf
 !deploy/Caddyfile
 !deploy/migrate.sh
 !deploy/db/

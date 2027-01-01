@@ -56,6 +56,7 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.detail.read',
       'instruction.classes.read_own',
       'instruction.classes.read_all',
+      'documents.student_lists',
     ],
   ],
   [
@@ -76,8 +77,8 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.detail.read',
     ],
   ],
-  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all']],
-  ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read']],
+  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'documents.fire_drill']],
+  ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read', 'documents.picture_form']],
   ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'instruction.room_parent.edit', 'instruction.marks.enter', 'instruction.marks.manage']],
   ['Instructor', ['home.panel.instructor', 'instruction.classes.read_own', 'instruction.room_parent.edit', 'instruction.marks.enter']],
   ['Room Parent', ['home.panel.instructor', 'instruction.classes.read_own']],

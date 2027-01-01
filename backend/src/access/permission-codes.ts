@@ -57,6 +57,9 @@ export const PERMISSION_CODES = [
   'instruction.room_parent.edit',
   'instruction.marks.enter',
   'instruction.marks.manage',
+  'documents.student_lists',
+  'documents.picture_form',
+  'documents.fire_drill',
   'home.panel.principal',
   'home.panel.academic_vice_principal',
   'home.panel.registration_officer',
@@ -148,4 +151,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
   'instruction.room_parent.edit': 'Change the room parent of a class',
   'instruction.marks.enter': "Enter final marks for one's own class",
   'instruction.marks.manage': 'Enter final marks for any class at any time',
+  'documents.student_lists': 'Print the student lists',
+  'documents.picture_form': 'Print the picture taking form',
+  'documents.fire_drill': 'Print the fire drill form',
 };

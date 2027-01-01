@@ -57,6 +57,9 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY backend/package.json ./
+# Chinese-capable font of the PDF forms, shared with the legacy application.
+COPY chineseschool/lib/data/fonts/ArialUnicode.ttf ./fonts/ArialUnicode.ttf
+ENV PDF_FONT_PATH=/app/fonts/ArialUnicode.ttf
 # Everything stays root-owned and read-only for the runtime user; compose additionally mounts / read-only.
 RUN node -e "require('argon2'); require('@prisma/client')" \
  && [ "$(id -u node):$(id -g node)" = "1000:1000" ] \

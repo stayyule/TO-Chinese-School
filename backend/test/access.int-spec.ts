@@ -245,7 +245,7 @@ describe('access: permission guard, route coverage, seed, /me (app connected as 
       const { userId } = await sessionFor('both', ['Student Parent', 'Instructor']);
       const result = await app.get(PermissionsService).forUser(userId);
       expect(result.roles).toEqual(['Instructor', 'Student Parent']);
-      expect([...result.permissions].sort()).toEqual([...STUDENT_PARENT_CODES, 'home.panel.instructor'].sort());
+      expect([...result.permissions].sort()).toEqual([...STUDENT_PARENT_CODES, 'home.panel.instructor', 'instruction.classes.read_own', 'instruction.room_parent.edit', 'instruction.marks.enter'].sort());
     });
   });
 
