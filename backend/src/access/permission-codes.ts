@@ -42,6 +42,8 @@ export const PERMISSION_CODES = [
   'withdrawals.self.manage',
   'withdrawals.read',
   'withdrawals.decide',
+  'instructor_assignments.read',
+  'instructor_assignments.edit',
   'home.panel.principal',
   'home.panel.academic_vice_principal',
   'home.panel.registration_officer',
@@ -118,4 +120,6 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
   'home.panel.instructor': 'Home page: Instructor panel',
   'home.panel.pva': 'Home page: PVA panel',
   'home.panel.student_parent': 'Home page: Student Parent panel',
+  'instructor_assignments.read': 'View instructor assignments',
+  'instructor_assignments.edit': 'Add, change and remove instructor assignments',
 };

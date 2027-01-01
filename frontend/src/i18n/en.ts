@@ -430,6 +430,16 @@ export const en = {
   'reg.electiveAdded': 'The elective class was added.',
   'counts.everyday': 'Everyday Chinese (EC) classes',
   'assign.noGrade': 'No grade (remove the assignment)',
+  'instructor.title': 'Instructor assignments',
+  'instructor.add': 'Add assignment',
+  'instructor.edit': 'Edit assignment',
+  'instructor.role': 'Role',
+  'instructor.start': 'Start date',
+  'instructor.end': 'End date',
+  'instructor.delete': 'Delete',
+  'instructor.deleteConfirm': 'Delete this assignment?',
+  'instructor.overlap': 'Another person already holds this role in the class during part of that period.',
+  'instructor.rejected': 'These values cannot be used. Check the year, class and dates.',
 } as const
 
 export type MessageKey = keyof typeof en

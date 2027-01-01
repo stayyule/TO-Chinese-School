@@ -1,4 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { RoleDerivationService } from '../access/role-derivation.service';
+import { Clock } from '../common/clock';
 import { EnrollmentPostPaymentService } from '../enrollment/post-payment.service';
 import { OutboxService } from '../mail/outbox.service';
 import { IdempotencyService } from '../payments/idempotency.service';
@@ -21,12 +23,15 @@ export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly log = new Logger(BackgroundJobs.name);
   private timer: NodeJS.Timeout | undefined;
   private running = false;
+  private derivedOn = '';
 
   constructor(
     private readonly outbox: OutboxService,
     private readonly reconcile: ReconcileService,
     private readonly enrollment: EnrollmentPostPaymentService,
     private readonly idempotency: IdempotencyService,
+    private readonly roles: RoleDerivationService,
+    private readonly clock: Clock,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -44,6 +49,12 @@ export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
     const reconciled = await this.reconcile.run();
     const assignments = await this.enrollment.retryPending();
     await this.idempotency.purge();
+    // Once a day (and after a restart): instructor roles follow the current school year.
+    const today = this.clock.today();
+    if (today !== this.derivedOn) {
+      await this.roles.adjustAll();
+      this.derivedOn = today;
+    }
     return { outbox, reconciled, assignments };
   }
 

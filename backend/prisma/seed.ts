@@ -41,6 +41,8 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'withdrawals.read',
       'withdrawals.decide',
       'home.panel.registration_officer',
+      'instructor_assignments.read',
+      'instructor_assignments.edit',
     ],
   ],
   [
