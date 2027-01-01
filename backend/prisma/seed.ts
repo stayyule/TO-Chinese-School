@@ -57,6 +57,7 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'instruction.classes.read_own',
       'instruction.classes.read_all',
       'documents.student_lists',
+      'exports.registration',
     ],
   ],
   [
@@ -77,9 +78,9 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.detail.read',
     ],
   ],
-  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'documents.fire_drill']],
-  ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read', 'documents.picture_form']],
-  ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'instruction.room_parent.edit', 'instruction.marks.enter', 'instruction.marks.manage']],
+  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'documents.fire_drill', 'exports.activity']],
+  ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read', 'documents.picture_form', 'exports.communication']],
+  ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'instruction.room_parent.edit', 'instruction.marks.enter', 'instruction.marks.manage', 'exports.instruction']],
   ['Instructor', ['home.panel.instructor', 'instruction.classes.read_own', 'instruction.room_parent.edit', 'instruction.marks.enter']],
   ['Room Parent', ['home.panel.instructor', 'instruction.classes.read_own']],
   [
@@ -96,7 +97,7 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'home.panel.student_parent',
     ],
   ],
-  ['CCCA Staff', []],
+  ['CCCA Staff', ['exports.ccca']],
   ['PVA', ['home.panel.pva', 'withdrawals.read']],
 ];
 

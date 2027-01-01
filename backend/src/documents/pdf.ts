@@ -1,6 +1,6 @@
 import { existsSync } from 'fs';
 import path from 'path';
-import PdfPrinter = require('pdfmake');
+import PdfPrinter from 'pdfmake';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 
 /** The legacy font (Latin and Chinese). The image copies it; in a checkout it is read from the old application. */
