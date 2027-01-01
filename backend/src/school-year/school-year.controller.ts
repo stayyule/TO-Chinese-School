@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Patch, Post, Put, Req } from '@nestjs/common';
-import { RequirePermission } from '../access/permission.decorators';
+import { Authenticated, RequirePermission } from '../access/permission.decorators';
 import type { AuthedRequest } from '../auth/session.guard';
 import { IdParam } from '../common/id.pipe';
 import { SchoolYearInputDto } from './dto/school-year-input.dto';
@@ -14,6 +14,13 @@ export class SchoolYearController {
   @RequirePermission('school_years.read')
   list(): Promise<SchoolYearView[]> {
     return this.years.list();
+  }
+
+  /** Names for year pickers: several office roles read reports without access to the school year pages. */
+  @Get('names')
+  @Authenticated()
+  async names(): Promise<Array<{ id: number; name: string | null; endDate: string | null }>> {
+    return (await this.years.list()).map(({ id, name, endDate }) => ({ id, name, endDate }));
   }
 
   @Get(':id')

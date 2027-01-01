@@ -17,7 +17,7 @@ export class OfficerController {
   constructor(private readonly officer: OfficerService) {}
 
   @Get('class-counts')
-  @RequirePermission('registration.assignments.read')
+  @RequirePermission('classes.counts.read')
   counts(@IdQuery('schoolYearId') schoolYearId: number): Promise<ClassCountsView> {
     return this.officer.classCounts(schoolYearId);
   }

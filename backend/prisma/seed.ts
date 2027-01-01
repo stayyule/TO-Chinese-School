@@ -11,8 +11,8 @@ import { PERMISSION_CODES, PERMISSION_DESCRIPTIONS, PermissionCode, SUPER_USER_R
 
 export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCode[]]> = [
   [SUPER_USER_ROLE, []],
-  ['Principal', ['home.panel.principal']],
-  ['Academic Vice Principal', ['home.panel.academic_vice_principal']],
+  ['Principal', ['home.panel.principal', 'staff_assignments.read', 'reports.daily_summary.view', 'classes.active.read', 'classes.counts.read']],
+  ['Academic Vice Principal', ['home.panel.academic_vice_principal', 'classes.active.read', 'classes.counts.read']],
   [
     'Registration Officer',
     [
@@ -43,6 +43,10 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'home.panel.registration_officer',
       'instructor_assignments.read',
       'instructor_assignments.edit',
+      'reports.registration.view',
+      'reports.daily_summary.view',
+      'classes.active.read',
+      'classes.counts.read',
     ],
   ],
   [
@@ -57,11 +61,14 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'school_years.read', // the charges-collected report picks a school year
       'withdrawals.read',
       'home.panel.accounting_officer',
+      'reports.instructor_discount.view',
+      'reports.daily_summary.view',
+      'classes.counts.read',
     ],
   ],
-  ['Activity Officer', ['home.panel.activity_officer']],
-  ['Communication Officer', ['home.panel.communication_officer']],
-  ['Instruction Officer', ['home.panel.instruction_officer']],
+  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read']],
+  ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read']],
+  ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read']],
   ['Instructor', ['home.panel.instructor']],
   ['Room Parent', ['home.panel.instructor']],
   [
