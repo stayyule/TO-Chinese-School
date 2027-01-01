@@ -1,7 +1,7 @@
 # 剩余需求:退课退费、教学与表格报表、前两阶段遗漏项(设计)
 
 - 日期:2026-12-31
-- 状态:**草案,待审阅**
+- 状态:已确认(2026-12-31)
 - 基线:分支 `feat/phase-2-registration-payment`(`ff50e45`);实现分支 `feat/remaining-features`
 - 依据:[需求文档](../../requirements/REQUIREMENTS.zh-CN.md)、[总体架构](2026-11-02-system-architecture-design.md)、[阶段 2 决定清单](../reviews/2026-12-27-phase-2-decisions-for-review.zh-CN.md)、旧代码 `chineseschool/` 与 `data-export/`
 
@@ -48,7 +48,7 @@
 | 学费 | 按 BR-REF-01:开学前 100%;`今天 > refund_end_date` 为 0;`> refund_50_percent_date` 为 50%;`> refund_90_percent_date` 为 90%;否则 100% | 0 |
 | 选修课费 | 全额 | 全额 |
 
-- **【待确认】** 旧页面只在 1–9 月提供"仅退选修"下拉,10–12 月整班退也不退选修课费;需求 BR-REF-02a 写的是全额退。本设计暂按需求文档。
+- 选修课费全年全额退(BR-REF-02a,2026-12-31 用户确认);旧页面 10–12 月整班退不退选修费,不沿用。
 - "开学"指 `今天 >= start_date`。比例用整数运算向下取整。
 - **PVA、CCCA:** 仅当尚未开学、本申请含整班退、且家庭退后没有在读学生时,全额退该家庭(任一家长付款)最早一笔已付款里的两项会费。
   - 【修】"退后在读人数"要扣掉其他**待审批**申请里整班退的学生;否则分两次退两个孩子,会费永远退不到。
