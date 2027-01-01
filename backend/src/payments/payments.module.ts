@@ -12,6 +12,8 @@ import { ManualTransactionsService } from './manual-transactions.service';
 import { PaymentReportsService } from './payment-reports.service';
 import { ElectivePaymentService } from './elective-payment.service';
 import { PayService } from './pay.service';
+import { TransactionsController } from './transactions.controller';
+import { TransactionsService } from './transactions.service';
 import { PaymentSettlementService } from './payment-settlement.service';
 import { ReconcileService } from './reconcile.service';
 import { RegistrationController } from './registration.controller';
@@ -21,13 +23,14 @@ import { RegistrationOptionsService } from './registration-options.service';
 /** Registration checkout, online payment (fake gateway for now), in-person payments, manual transactions and payment reports. */
 @Module({
   imports: [FeesModule, EnrollmentModule, SchoolYearModule],
-  controllers: [RegistrationController, AccountingController],
+  controllers: [TransactionsController, RegistrationController, AccountingController],
   providers: [
     RegistrationOptionsService,
     RegistrationInfoService,
     CheckoutService,
     IdempotencyService,
     PayService,
+    TransactionsService,
     ElectivePaymentService,
     InPersonService,
     ManualTransactionsService,

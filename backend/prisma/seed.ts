@@ -40,6 +40,11 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'registration.assignments.auto',
       'withdrawals.read',
       'withdrawals.decide',
+      'payments.in_person.read', // legacy db/seeds.rb
+      'payments.in_person.record', // legacy db/seeds.rb
+      'payments.in_person.remove', // legacy db/seeds.rb
+      'payments.manual.read', // legacy db/seeds.rb
+      'payments.manual.create', // legacy db/seeds.rb
       'home.panel.registration_officer',
       'instructor_assignments.read',
       'instructor_assignments.edit',
@@ -47,6 +52,8 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'reports.daily_summary.view',
       'classes.active.read',
       'classes.counts.read',
+      'people.transactions.read',
+      'payments.detail.read',
     ],
   ],
   [
@@ -64,6 +71,7 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'reports.instructor_discount.view',
       'reports.daily_summary.view',
       'classes.counts.read',
+      'payments.detail.read',
     ],
   ],
   ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read']],

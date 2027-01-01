@@ -50,6 +50,8 @@ export const PERMISSION_CODES = [
   'reports.daily_summary.view',
   'classes.active.read',
   'classes.counts.read',
+  'people.transactions.read',
+  'payments.detail.read',
   'home.panel.principal',
   'home.panel.academic_vice_principal',
   'home.panel.registration_officer',
@@ -134,4 +136,6 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
   'reports.daily_summary.view': 'View the daily registration summary',
   'classes.active.read': 'View the active classes and their instructors',
   'classes.counts.read': 'View class head counts',
+  'people.transactions.read': "View a student's payments and transactions",
+  'payments.detail.read': 'View the detail of a paid registration payment',
 };

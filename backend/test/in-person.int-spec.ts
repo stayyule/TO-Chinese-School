@@ -72,11 +72,11 @@ describe('accounting: in-person registration payments (app connected as tocs_app
     }
   });
 
-  it('requires the in-person permissions: 401 anonymous, 403 for a parent and for the registration officer', async () => {
+  it('requires the in-person permissions: 401 anonymous, 403 for a parent and for a role without them', async () => {
     const id = await checkout();
-    const reg = await personWithUser(admin, app, 'reg', 'Registration Officer');
+    const principal = await personWithUser(admin, app, 'prin', 'Principal');
     expect((await api(app, 'get', '/accounting/in-person-payments')).status).toBe(401);
-    for (const sid of [mine.sid, reg]) {
+    for (const sid of [mine.sid, principal]) {
       expect((await api(app, 'get', '/accounting/in-person-payments', sid)).status).toBe(403);
       expect((await record(id, { paymentMethod: 'Cash' }, sid)).status).toBe(403);
       expect((await api(app, 'delete', `/accounting/in-person-payments/${id}`, sid)).status).toBe(403);
