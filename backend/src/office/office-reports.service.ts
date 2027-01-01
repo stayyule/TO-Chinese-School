@@ -169,7 +169,7 @@ export class OfficeReportsService {
         entry.tuition += f.tuitionInCents ?? 0;
         entry.bookCharge += f.bookChargeInCents ?? 0;
         const elective = f.electiveClassFeeInCents;
-        if (elective && paidAt && f.updatedAt && pacificDateFromUtc(f.updatedAt) !== pacificDateFromUtc(paidAt)) {
+        if (elective && paidAt && f.updatedAt && pacificDateFromUtc(f.updatedAt) > pacificDateFromUtc(paidAt)) {
           const later = day(f.updatedAt);
           later.electiveClassFee += elective;
           later.total += elective;

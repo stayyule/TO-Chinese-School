@@ -252,6 +252,54 @@ describe('withdrawals (app connected as tocs_app)', () => {
       expect(await admin.withdrawalRecord.count()).toBe(0);
     });
 
+    it('asks to cancel, not decline, when a request is outdated, since a declined one is final', async () => {
+      await enrol(fam.kids);
+      const first = await submit(items(fam.kids[0]));
+      const second = await submit(items(fam.kids[1]));
+      await self('post', `/requests/${first.body.id}/cancel`);
+      const res = await office('post', `/${second.body.id}/approve`);
+      expect(res.body.message).toContain('cancel it and submit again');
+    });
+
+    it('refuses a full approval that would keep an elective fee charged after the request was submitted', async () => {
+      await enrol(fam.kids);
+      const req = await submit(items(fam.kids[0]));
+      await admin.studentFeePayment.updateMany({ where: { studentId: fam.kids[0] }, data: { electiveClassFeeInCents: 5000 } });
+      const res = await office('post', `/${req.body.id}/approve`);
+      expect([res.status, res.body.code]).toEqual([409, 'REQUEST_OUTDATED']);
+    });
+
+    it('decides a request carrying the dues only after the sibling requests are decided', async () => {
+      await enrol(fam.kids);
+      const first = await submit(items(fam.kids[0]));
+      const second = await submit(items(fam.kids[1])); // carries the dues
+      const early = await office('post', `/${second.body.id}/approve`);
+      expect([early.status, early.body.code]).toEqual([409, 'SIBLING_REQUEST_PENDING']);
+      expect((await office('post', `/${first.body.id}/approve`)).status).toBe(200);
+      expect((await office('post', `/${second.body.id}/approve`)).status).toBe(200);
+    });
+
+    it('approves an elective-only request of a student who is not placed in a class yet', async () => {
+      await enrol(fam.kids, { elective: true });
+      await admin.studentClassAssignment.deleteMany({ where: { studentId: fam.kids[0] } });
+      const req = await submit([{ studentId: fam.kids[0], electiveOnly: true }]);
+      expect(req.status).toBe(201);
+      expect((await office('post', `/${req.body.id}/approve`)).status).toBe(200);
+      expect((await admin.registrationPreference.findFirstOrThrow({ where: { studentId: fam.kids[0] } })).electiveClassId).toBeNull();
+      expect((await admin.withdrawalRecord.findFirstOrThrow()).electiveClassId).toBe(w.cls['E-open']);
+    });
+
+    it('the retry job skips a withdrawn student even after a later change to the payment', async () => {
+      const paymentId = await enrol(fam.kids);
+      await admin.registrationPayment.update({ where: { id: paymentId }, data: { paidAt: new Date('2026-05-01T19:00:00Z') } });
+      const req = await submit(items(fam.kids[0]));
+      await office('post', `/${req.body.id}/approve`);
+      await admin.registrationPayment.update({ where: { id: paymentId }, data: { assignmentPending: true, updatedAt: new Date(clock.now().getTime() + 60_000) } });
+      const { EnrollmentPostPaymentService } = await import('../src/enrollment/post-payment.service');
+      await app.get(EnrollmentPostPaymentService).retryPending();
+      expect((await admin.studentStatusFlag.findFirstOrThrow({ where: { studentId: fam.kids[0] } })).registered).toBe(false);
+    });
+
     it('lists the school years for PVA, who cannot read the school year pages', async () => {
       const pva = await personWithUser(admin, app, 'wpva', 'PVA', (await admin.person.create({ data: { englishFirstName: 'Pv', englishLastName: 'A' } })).id);
       const res = await office('get', '/years', pva);

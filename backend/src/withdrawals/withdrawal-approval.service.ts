@@ -17,7 +17,7 @@ type Db = Prisma.TransactionClient;
 const TREASURER = 'treasurer@to-cs.org';
 const PVA = 'pva@to-cs.org';
 
-const outdated = (why: string): AppError => new AppError(409, 'REQUEST_OUTDATED', `This request no longer matches the records (${why}). Decline it and ask the parent to submit again.`);
+const outdated = (why: string): AppError => new AppError(409, 'REQUEST_OUTDATED', `This request no longer matches the records (${why}). Ask the parent to cancel it and submit again; a declined withdrawal cannot be submitted again.`);
 
 type Request = Prisma.WithdrawRequestGetPayload<{ include: { withdrawRequestDetails: { include: { student: true } }; schoolYear: true; requestBy: { include: { address: true } } } }>;
 
@@ -90,12 +90,22 @@ export class WithdrawalApprovalService {
     for (const d of request.withdrawRequestDetails) {
       const key = { studentId: d.studentId as number, schoolYearId: year.id };
       if (!(await tx.studentStatusFlag.findFirst({ where: { ...key, registered: true } }))) throw outdated('a student is no longer registered');
-      if (d.electiveClassOnly === 'Y' && !(await tx.studentClassAssignment.findFirst({ where: { ...key, electiveClassId: { not: null } } }))) throw outdated('the elective class is gone');
+      if (d.electiveClassOnly === 'Y') {
+        if ((await this.electiveOf(tx, key)) === null) throw outdated('the elective class is gone');
+      } else if (!d.electiveClassFeeInCents && (await this.electiveFeeUnclaimed(tx, request.id, key))) {
+        throw outdated('an elective fee was paid after the request was submitted');
+      }
     }
     const dues = (request.refundPvaDueInCents ?? 0) + (request.refundCccaDueInCents ?? 0);
     if (dues <= 0) return;
     const families = await familiesAsParent(tx, request.requestById as number);
     const childIds = families.flatMap((f) => f.familiesChildren.map((c) => c.childId));
+    // This request was counted as if the siblings' pending ones go through. Decide those first, or a later decline leaves the dues refunded.
+    const sibling = await tx.withdrawRequestDetail.findFirst({
+      where: { studentId: { in: childIds }, electiveClassOnly: { not: 'Y' }, withdrawRequest: { schoolYearId: year.id, statusCode: STATUS.pending, id: { not: request.id } } },
+      select: { withdrawRequestId: true },
+    });
+    if (sibling) throw new AppError(409, 'SIBLING_REQUEST_PENDING', 'This request refunds the membership dues. Approve or decline the other pending request of this family first.');
     const parentIds = families.flatMap((f) => [f.parentOneId, f.parentTwoId]).filter((p): p is number => p !== null);
     // Judged as of the submission date: the school may have started since.
     const now = membershipRefund({
@@ -105,6 +115,23 @@ export class WithdrawalApprovalService {
       earliest: await earliestDues(tx, parentIds, year.id, request.id),
     });
     if (now.pva + now.ccca !== dues) throw outdated('the membership refund no longer applies');
+  }
+
+  /** The elective the student has: of the class assignment, or of the preference while not placed yet. */
+  private async electiveOf(tx: Db, key: { studentId: number; schoolYearId: number }): Promise<number | null> {
+    const assignment = await tx.studentClassAssignment.findFirst({ where: key, select: { electiveClassId: true } });
+    if (assignment) return assignment.electiveClassId;
+    return (await tx.registrationPreference.findFirst({ where: key, select: { electiveClassId: true } }))?.electiveClassId ?? null;
+  }
+
+  private async electiveFeeUnclaimed(tx: Db, requestId: number, { studentId, schoolYearId }: { studentId: number; schoolYearId: number }): Promise<boolean> {
+    const charged = await tx.studentFeePayment.findFirst({ where: { studentId, electiveClassFeeInCents: { gt: 0 }, registrationPayment: { paid: true, schoolYearId } }, select: { id: true } });
+    if (!charged) return false;
+    const claimed = await tx.withdrawRequestDetail.findFirst({
+      where: { studentId, electiveClassFeeInCents: { gt: 0 }, withdrawRequest: { schoolYearId, statusCode: { in: [STATUS.pending, STATUS.approved] }, id: { not: requestId } } },
+      select: { id: true },
+    });
+    return !claimed;
   }
 
   private async withdraw(tx: Db, request: Request, year: SchoolYearRow, studentId: number, electiveOnly: boolean, student: { englishFirstName: string | null; englishLastName: string | null; chineseName: string | null } | null): Promise<void> {
@@ -118,7 +145,7 @@ export class WithdrawalApprovalService {
         studentId, schoolYearId: year.id,
         gradeId: electiveOnly ? null : (assignment?.gradeId ?? null),
         schoolClassId: electiveOnly ? null : (assignment?.schoolClassId ?? null),
-        electiveClassId: assignment?.electiveClassId ?? null,
+        electiveClassId: await this.electiveOf(tx, key),
         registrationDate: flag?.lastStatusChangeDate ?? null,
         withdrawalDate: toDbDate(today),
         createdAt: now, updatedAt: now,

@@ -126,6 +126,13 @@ describe('office reports (app connected as tocs_app)', () => {
     expect(res.body.totals).toMatchObject({ students: 0, total: 5000 });
   });
 
+  it('keeps an elective on the payment day when checkout was on an earlier day', async () => {
+    const p = await admin.registrationPayment.create({ data: { schoolYearId: w.y1, paidById: fam.parentId, paid: true, paidAt: new Date('2026-05-09T19:00:00Z'), createdAt: new Date('2026-05-05T19:00:00Z'), pvaDueInCents: 0, cccaDueInCents: 0, grandTotalInCents: 43000 } });
+    await admin.studentFeePayment.create({ data: { registrationPaymentId: p.id, studentId: fam.kids[0], registrationFeeInCents: 0, tuitionInCents: 38000, bookChargeInCents: 0, electiveClassFeeInCents: 5000, updatedAt: new Date('2026-05-05T19:00:00Z') } });
+    const res = await get(`/daily-summary?schoolYearId=${w.y1}`);
+    expect(res.body.days).toEqual([{ date: '2026-05-09', students: 1, registrationFee: 0, tuition: 38000, electiveClassFee: 5000, bookCharge: 0, pva: 0, ccca: 0, total: 43000 }]);
+  });
+
   it('lists the active classes with their instructors, and the active students by name', async () => {
     const teacher = await person('Tea');
     await teach(teacher);

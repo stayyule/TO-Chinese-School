@@ -41,7 +41,7 @@ export class EnrollmentPostPaymentService extends PostPaymentService {
       // registered (so they cannot be registered or charged twice) before placing them, and the retry places them now.
       if (flag?.registered && !payment.assignmentPending) continue;
       // A retry must not bring back a student who has withdrawn since the payment.
-      if (payment.assignmentPending && (await tx.withdrawalRecord.findFirst({ where: { studentId, schoolYearId, createdAt: { gte: payment.updatedAt ?? now } }, select: { id: true } })) && !flag?.registered) continue;
+      if (payment.assignmentPending && (await tx.withdrawalRecord.findFirst({ where: { studentId, schoolYearId, createdAt: { gte: payment.paidAt ?? payment.updatedAt ?? now } }, select: { id: true } })) && !flag?.registered) continue;
       await this.assignment.assignFromPreference(tx, studentId, schoolYearId, today);
       const data = { registered: true, lastStatusChangeDate: toDbDate(today), updatedAt: now };
       if (flag) await tx.studentStatusFlag.update({ where: { id: flag.id }, data });
