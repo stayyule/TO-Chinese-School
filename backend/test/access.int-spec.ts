@@ -73,6 +73,7 @@ const STUDENT_PARENT_CODES = [
   'person.self.address.edit',
   'registration.self.checkout',
   'home.panel.student_parent',
+  'withdrawals.self.manage',
 ];
 
 describe('access: permission guard, route coverage, seed, /me (app connected as tocs_app)', () => {

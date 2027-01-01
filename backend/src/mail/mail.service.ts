@@ -19,7 +19,11 @@ export type MailTemplate =
   | 'text_book_notification'
   | 'registration_staff_notification'
   | 'card_error_alert'
-  | 'ops_alert';
+  | 'ops_alert'
+  | 'withdrawal_parent'
+  | 'withdrawal_staff'
+  | 'withdrawal_pva'
+  | 'withdrawal_instructor';
 
 export const MAIL_FROM = 'engineering@to-cs.org';
 const SUPPORT_EMAIL = 'engineering@to-cs.org';
@@ -34,6 +38,10 @@ const SUBJECTS: Record<MailTemplate, string> = {
   registration_staff_notification: 'TOCS - new students registered',
   card_error_alert: `${SUBJECT_PREFIX}Credit Card Processing Error`,
   ops_alert: `${SUBJECT_PREFIX}Registration System Alert`,
+  withdrawal_parent: `${SUBJECT_PREFIX}Student Withdrawal`,
+  withdrawal_staff: `${SUBJECT_PREFIX}Student Withdrawal`,
+  withdrawal_pva: `${SUBJECT_PREFIX}Student Withdrawal`,
+  withdrawal_instructor: `${SUBJECT_PREFIX}Student Withdrawal`,
 };
 
 /** Templates that carry a `token` var get a `link` built from this path. */

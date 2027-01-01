@@ -57,6 +57,8 @@ export class ElectivePaymentService {
 
     const current = await this.prisma.studentClassAssignment.findFirst({ where: { studentId, schoolYearId: dto.schoolYearId }, select: { electiveClassId: true } });
     if (current?.electiveClassId != null || (feeRow.electiveClassFeeInCents ?? 0) > 0) throw new AppError(422, 'ELECTIVE_ALREADY_CHOSEN', 'The student already has an elective class this school year');
+    const leaving = await this.prisma.withdrawRequestDetail.findFirst({ where: { studentId, electiveClassOnly: { not: 'Y' }, withdrawRequest: { schoolYearId: dto.schoolYearId, statusCode: 'P' } }, select: { id: true } });
+    if (leaving) throw new AppError(422, 'WITHDRAWAL_PENDING', 'A withdrawal request for this student is waiting for approval');
     await this.checkElective(studentId, electiveClassId, dto.schoolYearId);
     const year = await this.feeContext.loadYear(dto.schoolYearId);
     const amount = year.electiveClassFee;

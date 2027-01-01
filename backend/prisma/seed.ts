@@ -38,6 +38,8 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'registration.assignments.read',
       'registration.assignments.edit',
       'registration.assignments.auto',
+      'withdrawals.read',
+      'withdrawals.decide',
       'home.panel.registration_officer',
     ],
   ],
@@ -51,6 +53,7 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.manual.create',
       'reports.payments.view',
       'school_years.read', // the charges-collected report picks a school year
+      'withdrawals.read',
       'home.panel.accounting_officer',
     ],
   ],
@@ -69,11 +72,12 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'person.self.address.create',
       'person.self.address.edit',
       'registration.self.checkout',
+      'withdrawals.self.manage',
       'home.panel.student_parent',
     ],
   ],
   ['CCCA Staff', []],
-  ['PVA', ['home.panel.pva']],
+  ['PVA', ['home.panel.pva', 'withdrawals.read']],
 ];
 
 export async function seed(prisma: PrismaClient): Promise<void> {
