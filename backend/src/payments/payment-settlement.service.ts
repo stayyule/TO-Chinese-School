@@ -69,7 +69,7 @@ export class PaymentSettlementService {
         alreadyPaid = payment.paid;
         if (payment.paid) return;
         if (opts.inside) await opts.inside(tx);
-        await tx.registrationPayment.update({ where: { id: paymentId }, data: { paid: true, updatedAt: this.clock.now(), assignmentPending: assignmentFailed } });
+        await tx.registrationPayment.update({ where: { id: paymentId }, data: { paid: true, paidAt: this.clock.now(), updatedAt: this.clock.now(), assignmentPending: assignmentFailed } });
         if (!assignmentFailed) await this.post.run(tx, paymentId, gatewayId);
         else await this.markRegistered(tx, paymentId); // paid students count as registered even while their class is pending
         await this.audit.record(

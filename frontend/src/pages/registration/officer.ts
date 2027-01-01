@@ -5,6 +5,7 @@ import { apiJson } from '../../api/client'
 export interface ClassCounts {
   grades: { gradeId: number; name: string; count: number; classes: { classId: number; name: string; count: number }[] }[]
   electives: { classId: number; name: string; count: number }[]
+  everyday: { classId: number; name: string; count: number }[]
   unassigned: number
 }
 export type UnassignedReason = 'NEEDS_OFFICER' | 'FULL' | 'NO_CLASS'
@@ -18,7 +19,7 @@ export interface UnassignedStudent {
 }
 export interface AdjustedAssignment {
   studentId: number
-  gradeId: number
+  gradeId: number | null
   schoolClassId: number | null
   electiveClassId: number | null
   warning: 'OVER_CAPACITY' | null

@@ -14,7 +14,7 @@ import { FakeGateway } from '../src/payments/gateway/fake-gateway';
 import { PaymentGateway } from '../src/payments/gateway/payment-gateway';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { appRoleUrl, resetDatabase, testDatabaseUrl } from './helpers/db';
-import { api, buildWorld, parentFamily, personWithUser, SEASON_NOW, type World } from './helpers/registration-world';
+import { due, api, buildWorld, parentFamily, personWithUser, SEASON_NOW, type World } from './helpers/registration-world';
 
 const PHASE2_CODE = /^(registration\.(self|assignments)\.|payments\.|reports\.payments\.)/;
 
@@ -79,12 +79,12 @@ describe('phase 2 end to end (fake gateway, frozen clock, app connected as tocs_
     const idOne: number = co.body.id;
     expect((await api(app, 'get', `/registration/payments/${idOne}`, one.sid)).body).toMatchObject({ id: idOne, paid: false });
 
-    const declined = await api(app, 'post', `/registration/payments/${idOne}/pay`, one.sid, { token: 'tok_decline' }, { 'Idempotency-Key': 'one-1' });
+    const declined = await api(app, 'post', `/registration/payments/${idOne}/pay`, one.sid, { token: 'tok_decline', expectedTotalInCents: await due(admin, idOne) }, { 'Idempotency-Key': 'one-1' });
     expect(declined.body).toMatchObject({ result: 'DECLINED' });
     expect((await admin.registrationPayment.findUniqueOrThrow({ where: { id: idOne } })).paid).toBe(false);
     expect(await admin.studentClassAssignment.count()).toBe(0);
 
-    const approved = await api(app, 'post', `/registration/payments/${idOne}/pay`, one.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'one-2' });
+    const approved = await api(app, 'post', `/registration/payments/${idOne}/pay`, one.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, idOne) }, { 'Idempotency-Key': 'one-2' });
     expect(approved.body).toMatchObject({ result: 'PAID', payment: { id: idOne, paid: true } });
     const paidOne = approved.body.payment;
     for (const kid of one.kids) expect(await classOf(kid)).toBe(w.cls['1-S']);
@@ -136,7 +136,7 @@ describe('phase 2 end to end (fake gateway, frozen clock, app connected as tocs_
 
     // Replaying the first family's approved key returns the stored response and never reaches the gateway again.
     const rowsBefore = await admin.gatewayTransaction.count({ where: { registrationPaymentId: idOne } });
-    const replay = await api(app, 'post', `/registration/payments/${idOne}/pay`, one.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'one-2' });
+    const replay = await api(app, 'post', `/registration/payments/${idOne}/pay`, one.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, idOne) }, { 'Idempotency-Key': 'one-2' });
     expect(replay.body).toEqual(approved.body);
     expect(await admin.gatewayTransaction.count({ where: { registrationPaymentId: idOne } })).toBe(rowsBefore);
   });
@@ -149,7 +149,7 @@ describe('phase 2 end to end (fake gateway, frozen clock, app connected as tocs_
     expect((await api(app, 'get', `/registration/payments/${id}`, theirs.sid)).status).toBe(404);
     expect((await api(app, 'delete', `/registration/payments/${id}`, theirs.sid)).status).toBe(404);
     expect((await api(app, 'post', `/registration/payments/${id}/request-in-person`, theirs.sid)).status).toBe(404);
-    expect((await api(app, 'post', `/registration/payments/${id}/pay`, theirs.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'idor-1' })).status).toBe(404);
+    expect((await api(app, 'post', `/registration/payments/${id}/pay`, theirs.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, id) }, { 'Idempotency-Key': 'idor-1' })).status).toBe(404);
     expect((await api(app, 'get', `/registration/my-assignments?schoolYearId=${w.y1}`, theirs.sid)).body).not.toContainEqual(expect.objectContaining({ studentId: mine.kids[0] }));
   });
 });
@@ -237,6 +237,7 @@ describe('phase 2 permission matrix (every phase 2 route x every seeded role)', 
     'GET /registration-office/class-counts [registration.assignments.read]',
     'GET /registration-office/unassigned [registration.assignments.read]',
     'GET /registration/current-year [registration.self.checkout]',
+    'GET /registration/elective-options [registration.self.checkout]',
     'GET /registration/gateway-config [registration.self.checkout]',
     'GET /registration/my-assignments [registration.self.checkout]',
     'GET /registration/options [registration.self.checkout]',

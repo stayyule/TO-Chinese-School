@@ -13,7 +13,7 @@ import { FakeGateway } from '../src/payments/gateway/fake-gateway';
 import { PaymentGateway } from '../src/payments/gateway/payment-gateway';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { appRoleUrl, resetDatabase, testDatabaseUrl } from './helpers/db';
-import { api, buildWorld, parentFamily, SEASON_NOW, type World } from './helpers/registration-world';
+import { due, api, buildWorld, parentFamily, SEASON_NOW, type World } from './helpers/registration-world';
 
 describe('class assignment after payment (app connected as tocs_app)', () => {
   const clock = new FixedClock(SEASON_NOW);
@@ -195,7 +195,7 @@ describe('class assignment after payment (app connected as tocs_app)', () => {
       svc.assignFromPreference = () => Promise.reject(new Error('boom'));
       let res;
       try {
-        res = await api(app, 'post', `/registration/payments/${co.body.id}/pay`, fam.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'pending-1' });
+        res = await api(app, 'post', `/registration/payments/${co.body.id}/pay`, fam.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, co.body.id) }, { 'Idempotency-Key': 'pending-1' });
       } finally {
         svc.assignFromPreference = original;
       }
@@ -221,8 +221,8 @@ describe('class assignment after payment (app connected as tocs_app)', () => {
         (await api(app, 'post', '/registration/checkouts', f.sid, { schoolYearId: w.y1, items: [{ studentId: f.kids[0], gradeId: w.g1, schoolClassType: 'S', electiveClassId: null }] })).body.id as number;
       const [ida, idb] = [await checkout(a), await checkout(b)];
       await Promise.all([
-        api(app, 'post', `/registration/payments/${ida}/pay`, a.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'seat-a' }),
-        api(app, 'post', `/registration/payments/${idb}/pay`, b.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'seat-b' }),
+        api(app, 'post', `/registration/payments/${ida}/pay`, a.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, ida) }, { 'Idempotency-Key': 'seat-a' }),
+        api(app, 'post', `/registration/payments/${idb}/pay`, b.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, idb) }, { 'Idempotency-Key': 'seat-b' }),
       ]);
       expect(await admin.studentClassAssignment.count({ where: { schoolClassId: w.cls['1-S'], schoolYearId: w.y1 } })).toBe(1);
     });
@@ -230,7 +230,7 @@ describe('class assignment after payment (app connected as tocs_app)', () => {
     it('a successful pay assigns the class and registers the student in the same step', async () => {
       const fam = await parentFamily(admin, app, 'fam2', [['K2', 2020, 8]]);
       const co = await api(app, 'post', '/registration/checkouts', fam.sid, { schoolYearId: w.y1, items: [{ studentId: fam.kids[0], gradeId: w.g1, schoolClassType: 'S', electiveClassId: w.cls['E-open'] }] });
-      const res = await api(app, 'post', `/registration/payments/${co.body.id}/pay`, fam.sid, { token: 'tok_approve' }, { 'Idempotency-Key': 'ok-1' });
+      const res = await api(app, 'post', `/registration/payments/${co.body.id}/pay`, fam.sid, { token: 'tok_approve', expectedTotalInCents: await due(admin, co.body.id) }, { 'Idempotency-Key': 'ok-1' });
       expect(res.body.payment.assignmentPending).toBe(false);
       expect(await admin.studentClassAssignment.findFirstOrThrow({ where: { studentId: fam.kids[0] } })).toMatchObject({ schoolClassId: w.cls['1-S'], electiveClassId: w.cls['E-open'] });
       expect((await admin.studentStatusFlag.findFirstOrThrow({ where: { studentId: fam.kids[0] } })).registered).toBe(true);

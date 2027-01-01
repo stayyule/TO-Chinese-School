@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError, apiJson } from '../../api/client'
 import { fill } from '../public/shared'
 import { t } from '../../i18n'
+import { ElectiveOnly } from './ElectiveOnly'
 import { classTypeLabel, studentName, useCurrentYear, useOptions, type Payment, type StudentOption } from './registration'
 
 interface Choice {
@@ -73,7 +74,14 @@ export function RegistrationOptionsPage() {
   if (year.isPending || (yearId !== undefined && options.isPending)) return <Spin />
   if (year.isError || (options.isError && !(options.error instanceof ApiError && options.error.code === 'REGISTRATION_CLOSED'))) return <Result status="error" title={t('common.loadFailed')} />
   const data = options.data
-  if (yearId === undefined || options.isError || !data) return <Result status="info" title={t('reg.closed')} />
+  if (yearId === undefined) return <Result status="info" title={t('reg.closed')} />
+  if (options.isError || !data)
+    return (
+      <>
+        <Result status="info" title={t('reg.closed')} />
+        <ElectiveOnly schoolYearId={yearId} />
+      </>
+    )
   const choiceOf = (s: StudentOption): Choice => choices[s.studentId] ?? { on: false, type: firstOpenType(s), electiveClassId: null }
   const chosen = data.students.filter((s) => choiceOf(s).on)
 
@@ -122,6 +130,7 @@ export function RegistrationOptionsPage() {
           {t('reg.continue')}
         </Button>
       )}
+      <ElectiveOnly schoolYearId={yearId} />
     </>
   )
 }

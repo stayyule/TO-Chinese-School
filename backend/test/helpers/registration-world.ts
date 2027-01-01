@@ -96,3 +96,8 @@ export const api = (app: INestApplication, method: 'get' | 'post' | 'put' | 'pat
   for (const [k, v] of Object.entries(headers)) r = r.set(k, v);
   return body === undefined ? r : r.send(body as object);
 };
+
+/** The total a parent would have been shown for a registration payment (0 when there is none). */
+export async function due(admin: PrismaClient, paymentId: number): Promise<number> {
+  return (await admin.registrationPayment.findUnique({ where: { id: paymentId }, select: { grandTotalInCents: true } }))?.grandTotalInCents ?? 0;
+}

@@ -282,7 +282,7 @@ describe('withdrawals (app connected as tocs_app)', () => {
     it('refuses an elective purchase while a full withdrawal is pending', async () => {
       await enrol(fam.kids);
       await submit(items(fam.kids[0]));
-      const res = await api(app, 'post', '/registration/elective-payments', fam.sid, { schoolYearId: w.y1, items: [{ studentId: fam.kids[0], electiveClassId: w.cls['E-open'] }], token: 'tok_approve' }, { 'Idempotency-Key': 'wd-elective-key-000001' });
+      const res = await api(app, 'post', '/registration/elective-payments', fam.sid, { schoolYearId: w.y1, expectedTotalInCents: 5000, items: [{ studentId: fam.kids[0], electiveClassId: w.cls['E-open'] }], token: 'tok_approve' }, { 'Idempotency-Key': 'wd-elective-key-000001' });
       expect([res.status, res.body.code]).toEqual([422, 'WITHDRAWAL_PENDING']);
     });
   });

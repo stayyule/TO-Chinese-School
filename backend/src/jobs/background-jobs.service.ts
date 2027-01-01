@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { EnrollmentPostPaymentService } from '../enrollment/post-payment.service';
 import { OutboxService } from '../mail/outbox.service';
+import { IdempotencyService } from '../payments/idempotency.service';
 import { ReconcileService } from '../payments/reconcile.service';
 
 const INTERVAL_MS = 30_000;
@@ -25,6 +26,7 @@ export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly outbox: OutboxService,
     private readonly reconcile: ReconcileService,
     private readonly enrollment: EnrollmentPostPaymentService,
+    private readonly idempotency: IdempotencyService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -41,6 +43,7 @@ export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
     const outbox = await this.outbox.drain();
     const reconciled = await this.reconcile.run();
     const assignments = await this.enrollment.retryPending();
+    await this.idempotency.purge();
     return { outbox, reconciled, assignments };
   }
 

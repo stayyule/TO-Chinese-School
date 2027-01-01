@@ -11,7 +11,7 @@ export interface FamilyFeeContext {
   registeredStudentIds: number[];
   /** Paid fee rows of the family's registered students, then fee rows of its unpaid in-person-requested payments (plan decision P1). */
   priorFees: PriorFee[];
-  /** Registered students of the payer's families this year (BR-PAY-01/02 "completed registration"). */
+  /** Registered and paid students of the payer's families this year (BR-PAY-01/02 "completed registration"). */
   completedRegistrationCount: number;
   payerFamilyIsCccaLifetime: boolean;
 }
@@ -72,7 +72,7 @@ export class FeeContextService {
     const paidRows = await this.prisma.studentFeePayment.findMany({
       where: { studentId: { in: registeredStudentIds }, registrationPayment: { paid: true, schoolYearId, id: { not: excludePaymentId } } },
       orderBy: { id: 'asc' },
-      select: { staffDiscount: true, instructorDiscount: true },
+      select: { studentId: true, staffDiscount: true, instructorDiscount: true },
     });
     const pendingRows = await this.prisma.studentFeePayment.findMany({
       where: { registrationPayment: { paid: false, requestInPerson: true, schoolYearId, paidById: { in: parentIds }, id: { not: excludePaymentId } } },
@@ -82,8 +82,9 @@ export class FeeContextService {
     return {
       studentIds,
       registeredStudentIds,
-      priorFees: [...paidRows, ...pendingRows],
-      completedRegistrationCount: registeredStudentIds.length,
+      priorFees: [...paidRows, ...pendingRows].map(({ staffDiscount, instructorDiscount }) => ({ staffDiscount, instructorDiscount })),
+      // Legacy counts a registration only once it is paid: a student entered by staff and not paid waives nothing.
+      completedRegistrationCount: new Set(paidRows.map((r) => r.studentId)).size,
       payerFamilyIsCccaLifetime,
     };
   }

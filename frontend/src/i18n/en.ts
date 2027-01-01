@@ -426,6 +426,10 @@ export const en = {
   'withdraw.approveConfirm': 'Approve this refund and withdraw the students?',
   'withdraw.decline': 'Decline',
   'withdraw.declineConfirm': 'Decline this request?',
+  'reg.addElective': 'Add an elective class',
+  'reg.electiveAdded': 'The elective class was added.',
+  'counts.everyday': 'Everyday Chinese (EC) classes',
+  'assign.noGrade': 'No grade (remove the assignment)',
 } as const
 
 export type MessageKey = keyof typeof en

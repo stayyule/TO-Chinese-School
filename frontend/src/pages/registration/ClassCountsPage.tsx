@@ -63,6 +63,12 @@ function Counts({ counts }: { counts: ClassCounts }) {
           <Table rowKey="classId" size="small" pagination={false} dataSource={g.classes} columns={classColumns} />
         </div>
       ))}
+      {(counts.everyday?.length ?? 0) > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <Typography.Title level={5}>{t('counts.everyday')}</Typography.Title>
+          <Table rowKey="classId" size="small" pagination={false} dataSource={counts.everyday} columns={classColumns} />
+        </div>
+      )}
       {counts.electives.length > 0 && (
         <div>
           <Typography.Title level={5}>{t('counts.electives')}</Typography.Title>

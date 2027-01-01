@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const STALE_AFTER_MS = 10 * 60_000;
 const MAX_KEY_LENGTH = 200;
+const KEEP_MS = 30 * 86_400_000;
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -44,6 +45,11 @@ export class IdempotencyService {
       throw new AppError(422, 'IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header (1-200 characters) is required');
     }
     return key;
+  }
+
+  /** Forgets keys older than 30 days (M6); a retry that late is a new request, and the pay flow re-checks the database. */
+  async purge(): Promise<void> {
+    await this.prisma.idempotencyKey.deleteMany({ where: { createdAt: { lt: new Date(this.clock.now().getTime() - KEEP_MS) } } });
   }
 
   async run<T>(userId: number, key: string, requestHash: string, fn: () => Promise<{ status: number; body: T }>): Promise<{ status: number; body: T; replayed: boolean }> {

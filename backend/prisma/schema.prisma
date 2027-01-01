@@ -215,6 +215,7 @@ model RegistrationPayment {
   requestInPerson                  Boolean                           @default(false) @map("request_in_person")
   electiveClassDueInCents          Int                               @default(0) @map("elective_class_due_in_cents")
   assignmentPending                Boolean                           @default(false) @map("assignment_pending")
+  paidAt                           DateTime?                         @map("paid_at") @db.Timestamp(6)
   gatewayTransactions              GatewayTransaction[]              @relation("GatewayTransactionRegistrationPaymentId")
   inPersonRegistrationTransactions InPersonRegistrationTransaction[] @relation("InPersonRegistrationTransactionRegistrationPaymentId")
   schoolYear                       SchoolYear?                       @relation("RegistrationPaymentSchoolYearId", fields: [schoolYearId], references: [id], onDelete: Restrict, onUpdate: Restrict)
