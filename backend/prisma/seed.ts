@@ -11,8 +11,8 @@ import { PERMISSION_CODES, PERMISSION_DESCRIPTIONS, PermissionCode, SUPER_USER_R
 
 export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCode[]]> = [
   [SUPER_USER_ROLE, []],
-  ['Principal', ['home.panel.principal', 'staff_assignments.read', 'reports.daily_summary.view', 'classes.active.read', 'classes.counts.read']],
-  ['Academic Vice Principal', ['home.panel.academic_vice_principal', 'classes.active.read', 'classes.counts.read']],
+  ['Principal', ['home.panel.principal', 'staff_assignments.read', 'reports.daily_summary.view', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all']],
+  ['Academic Vice Principal', ['home.panel.academic_vice_principal', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all']],
   [
     'Registration Officer',
     [
@@ -54,6 +54,8 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'classes.counts.read',
       'people.transactions.read',
       'payments.detail.read',
+      'instruction.classes.read_own',
+      'instruction.classes.read_all',
     ],
   ],
   [
@@ -74,11 +76,11 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.detail.read',
     ],
   ],
-  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read']],
+  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all']],
   ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read']],
-  ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read']],
-  ['Instructor', ['home.panel.instructor']],
-  ['Room Parent', ['home.panel.instructor']],
+  ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'instruction.room_parent.edit', 'instruction.marks.enter', 'instruction.marks.manage']],
+  ['Instructor', ['home.panel.instructor', 'instruction.classes.read_own', 'instruction.room_parent.edit', 'instruction.marks.enter']],
+  ['Room Parent', ['home.panel.instructor', 'instruction.classes.read_own']],
   [
     'Student Parent',
     [

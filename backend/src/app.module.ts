@@ -11,9 +11,10 @@ import { HealthController } from './health.controller';
 import { PaymentsModule } from './payments/payments.module';
 import { PeopleModule } from './people/people.module';
 import { OfficeModule } from './office/office.module';
+import { InstructionModule } from './instruction/instruction.module';
 import { WithdrawalsModule } from './withdrawals/withdrawals.module';
 import { SchoolYearModule } from './school-year/school-year.module';
 import { PrismaModule } from './prisma/prisma.module';
 
-@Module({ imports: [ClockModule, PrismaModule, AuditModule, AuthModule, AccessModule, PeopleModule, SchoolYearModule, CurriculumModule, FeesModule, EnrollmentModule, PaymentsModule, OfficeModule, WithdrawalsModule, JobsModule],controllers: [HealthController] })
+@Module({ imports: [ClockModule, PrismaModule, AuditModule, AuthModule, AccessModule, PeopleModule, SchoolYearModule, CurriculumModule, FeesModule, EnrollmentModule, PaymentsModule, OfficeModule, InstructionModule, WithdrawalsModule, JobsModule],controllers: [HealthController] })
 export class AppModule {}

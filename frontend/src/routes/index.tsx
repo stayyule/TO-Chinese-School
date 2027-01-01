@@ -32,6 +32,10 @@ import { RegisterPage } from '../pages/public/RegisterPage'
 import { RegisterWithInvitationPage } from '../pages/public/RegisterWithInvitationPage'
 import { ResetPasswordPage } from '../pages/public/ResetPasswordPage'
 import { SignInPage } from '../pages/public/SignInPage'
+import { ClassPage } from '../pages/instruction/ClassPage'
+import { FinalMarksPage } from '../pages/instruction/FinalMarksPage'
+import { MyClassesPage } from '../pages/instruction/MyClassesPage'
+import { PreviousMarksPage } from '../pages/instruction/PreviousMarksPage'
 import { ConsentSamplePage, ContactPage, PrivacyPage } from '../pages/public/InfoPages'
 import { RegistrationPaymentPage } from '../pages/accounting/RegistrationPaymentPage'
 import { ParentTransactionPage } from '../pages/parent/ParentTransactions'
@@ -127,7 +131,11 @@ export const routes: RouteObject[] = [
               { path: 'office/instructor-discounts', element: guard('reports.instructor_discount.view', <InstructorDiscountsPage />) },
               { path: 'office/staff-assignments', element: guard('staff_assignments.read', <StaffAssignmentsPage />) },
               { path: 'office/grades', element: guard('grades.read', <GradesPage />) },
-              { path: 'instruction/*', element: <Placeholder title="nav.instruction" /> },
+              { path: 'instruction', element: guard('instruction.classes.read_own', <MyClassesPage />) },
+              { path: 'instruction/classes/:classId', element: guard('instruction.classes.read_own', <ClassPage />) },
+              { path: 'instruction/classes/:classId/final-marks', element: guard('instruction.classes.read_own', <FinalMarksPage />) },
+              { path: 'instruction/previous-marks', element: guard('instruction.marks.manage', <PreviousMarksPage />) },
+              { path: 'instruction/*', element: <NotFound /> },
               { path: 'communication/*', element: <Placeholder title="nav.communication" /> },
               { path: '*', element: <NotFound /> },
             ],

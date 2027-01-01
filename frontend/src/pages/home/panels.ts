@@ -20,6 +20,7 @@ interface PanelDef {
  */
 const office = (...names: string[]): PanelDef['links'] =>
   OFFICE_LINKS.filter((l) => names.includes(l.to.slice('/office/'.length))).map((l) => ({ labelKey: l.key, to: l.to, permission: l.permission }))
+const myClasses = { labelKey: 'teach.myClasses', to: '/instruction', permission: 'instruction.classes.read_own' } as const
 const counts = { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'classes.counts.read' } as const
 
 const DEFS: PanelDef[] = [
@@ -64,12 +65,13 @@ const DEFS: PanelDef[] = [
   {
     permission: 'home.panel.instruction_officer',
     titleKey: 'panel.instruction_officer',
-    links: [counts, ...office('active-classes'), 
+    links: [counts, ...office('active-classes'), myClasses,
+      { labelKey: 'teach.previous', to: '/instruction/previous-marks', permission: 'instruction.marks.manage' },
       { labelKey: 'link.listPeople', to: PATHS.registrationPeople, permission: 'people.read' },
       { labelKey: 'link.schoolClasses', to: PATHS.adminSchoolClasses, permission: 'school_classes.read' },
     ],
   },
-  { permission: 'home.panel.instructor', titleKey: 'panel.instructor', links: [] },
+  { permission: 'home.panel.instructor', titleKey: 'panel.instructor', links: [myClasses] },
   { permission: 'home.panel.pva', titleKey: 'panel.pva', links: [{ labelKey: 'nav.withdrawals', to: '/withdrawals', permission: 'withdrawals.read' }] },
   {
     permission: 'home.panel.student_parent',

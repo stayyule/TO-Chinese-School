@@ -238,6 +238,12 @@ interface ActiveClass {
 
 const ROLES = ['Primary Instructor', 'Room Parent', 'Secondary Instructor', 'Teaching Assistant']
 
+/** Links to the class's student list for those who may read any class. */
+function ClassName({ id, name }: { id: number; name: string }) {
+  const { can } = useMe()
+  return can('instruction.classes.read_all') ? <Link to={`/instruction/classes/${String(id)}`}>{name}</Link> : <>{name}</>
+}
+
 export function ActiveClassesPage() {
   return (
     <OfficePage title={t('office.activeClasses')}>
@@ -251,7 +257,7 @@ export function ActiveClassesPage() {
                 scroll={{ x: true }}
                 dataSource={rows}
                 columns={[
-                  { title: t('assign.class'), dataIndex: 'name' },
+                  { title: t('assign.class'), render: (_: unknown, c: ActiveClass) => <ClassName id={c.id} name={c.name} /> },
                   { title: t('office.location'), dataIndex: 'location' },
                   ...ROLES.map((role) => ({
                     title: role,

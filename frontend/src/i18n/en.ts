@@ -474,6 +474,20 @@ export const en = {
   'history.other': 'Other payments and refunds',
   'link.contact': 'Contact us',
   'link.privacy': 'Privacy policy',
+  'teach.myClasses': 'My classes',
+  'teach.noClasses': 'You have no class this school year.',
+  'teach.roomParent': 'Room parent',
+  'teach.noRoomParent': 'No room parent yet.',
+  'teach.newRoomParent': 'New room parent',
+  'teach.change': 'Change',
+  'teach.teacher': 'Teacher',
+  'teach.count': 'Students',
+  'teach.finalMarks': 'Final marks',
+  'teach.previous': 'Final marks of previous years',
+  'teach.closed': 'Marks can be entered from May 1 until the end of the school year.',
+  'teach.saved': 'Saved.',
+  'teach.saveFailed': 'The marks could not be saved. Reload the page and try again.',
+  'teach.back': 'Back to the class',
 } as const
 
 export type MessageKey = keyof typeof en
