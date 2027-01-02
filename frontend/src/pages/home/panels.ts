@@ -36,9 +36,20 @@ const DEFS: PanelDef[] = [
       { labelKey: 'link.registerFamily', to: PATHS.registrationNewFamily, permission: 'families.create' },
       { labelKey: 'link.schoolYears', to: PATHS.adminSchoolYears, permission: 'school_years.read' },
       { labelKey: 'link.schoolClasses', to: PATHS.adminSchoolClasses, permission: 'school_classes.read' },
+      { labelKey: 'nav.registration.classCounts', to: '/registration/class-counts', permission: 'registration.assignments.read' },
+      { labelKey: 'nav.registration.unassigned', to: '/registration/unassigned', permission: 'registration.assignments.read' },
     ],
   },
-  { permission: 'home.panel.accounting_officer', titleKey: 'panel.accounting_officer', links: [] },
+  {
+    permission: 'home.panel.accounting_officer',
+    titleKey: 'panel.accounting_officer',
+    links: [
+      { labelKey: 'nav.accounting.inPerson', to: '/accounting/in-person', permission: 'payments.in_person.read' },
+      { labelKey: 'nav.accounting.manual', to: '/accounting/manual-transactions', permission: 'payments.manual.read' },
+      { labelKey: 'nav.accounting.paymentsByDate', to: '/accounting/reports/payments-by-date', permission: 'reports.payments.view' },
+      { labelKey: 'nav.accounting.chargesCollected', to: '/accounting/reports/charges-collected', permission: 'reports.payments.view' },
+    ],
+  },
   { permission: 'home.panel.activity_officer', titleKey: 'panel.activity_officer', links: [] },
   { permission: 'home.panel.communication_officer', titleKey: 'panel.communication_officer', links: [] },
   {
@@ -56,6 +67,8 @@ const DEFS: PanelDef[] = [
     titleKey: 'panel.student_parent',
     links: [
       { labelKey: 'link.myFamily', to: PATHS.parentFamily },
+      { labelKey: 'link.register', to: PATHS.parentRegistration, permission: 'registration.self.checkout' },
+      { labelKey: 'link.paymentHistory', to: PATHS.parentPayments, permission: 'registration.self.checkout' },
       { labelKey: 'link.changePassword', to: PATHS.changePassword },
     ],
   },

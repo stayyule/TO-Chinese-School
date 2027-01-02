@@ -6,7 +6,7 @@ import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { Authenticated, Public, RequirePermission } from '../src/access/permission.decorators';
-import { PERMISSION_CODES } from '../src/access/permission-codes';
+import { PERMISSION_CODES, PERMISSION_DESCRIPTIONS } from '../src/access/permission-codes';
 import { assertRouteCoverage } from '../src/access/route-coverage';
 import { PermissionsService } from '../src/access/permissions.service';
 import { AppModule } from '../src/app.module';
@@ -71,6 +71,7 @@ const STUDENT_PARENT_CODES = [
   'person.self.edit',
   'person.self.address.create',
   'person.self.address.edit',
+  'registration.self.checkout',
   'home.panel.student_parent',
 ];
 
@@ -290,6 +291,32 @@ describe('access: permission guard, route coverage, seed, /me (app connected as 
         SELECT count(*) AS n FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
         WHERE p.code LIKE 'access.%' OR p.code = 'auth.invitations.create'`;
       expect(Number(grantedAccess[0].n)).toBe(0);
+    });
+
+    it('grants the phase 2 codes to Student Parent, Accounting Officer and Registration Officer only', async () => {
+      const grants = async (role: string) =>
+        (
+          await admin.$queryRaw<{ code: string }[]>`
+            SELECT p.code FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+            JOIN roles r ON r.id = rp.role_id WHERE r.name = ${role}`
+        ).map((x) => x.code);
+      const phase2 = (codes: string[]) =>
+        codes.filter((c) => /^(registration\.(self|assignments)\.|payments\.|reports\.payments\.)/.test(c)).sort();
+      expect(phase2(await grants('Student Parent'))).toEqual(['registration.self.checkout']);
+      expect(phase2(await grants('Accounting Officer'))).toEqual(
+        ['payments.in_person.read', 'payments.in_person.record', 'payments.in_person.remove', 'payments.manual.create', 'payments.manual.read', 'reports.payments.view'].sort(),
+      );
+      expect(await grants('Accounting Officer')).toContain('school_years.read'); // the charges-collected report's year picker
+      expect(phase2(await grants('Registration Officer'))).toEqual(
+        ['registration.assignments.auto', 'registration.assignments.edit', 'registration.assignments.read'].sort(),
+      );
+      for (const role of ['Principal', 'Instructor', 'PVA', 'Communication Officer']) {
+        expect(phase2(await grants(role))).toEqual([]);
+      }
+    });
+
+    it('describes every permission code', () => {
+      for (const code of PERMISSION_CODES) expect(PERMISSION_DESCRIPTIONS[code]).toEqual(expect.any(String));
     });
 
     it('is idempotent: running `npm run seed` twice more leaves row counts unchanged', async () => {

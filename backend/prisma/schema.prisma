@@ -214,6 +214,7 @@ model RegistrationPayment {
   updatedAt                        DateTime?                         @map("updated_at") @db.Timestamp(6)
   requestInPerson                  Boolean                           @default(false) @map("request_in_person")
   electiveClassDueInCents          Int                               @default(0) @map("elective_class_due_in_cents")
+  assignmentPending                Boolean                           @default(false) @map("assignment_pending")
   gatewayTransactions              GatewayTransaction[]              @relation("GatewayTransactionRegistrationPaymentId")
   inPersonRegistrationTransactions InPersonRegistrationTransaction[] @relation("InPersonRegistrationTransactionRegistrationPaymentId")
   schoolYear                       SchoolYear?                       @relation("RegistrationPaymentSchoolYearId", fields: [schoolYearId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -619,4 +620,33 @@ model AuditLog {
   @@index([targetType, targetId, action])
   @@index([actorUserId, action, id])
   @@map("audit_logs")
+}
+
+model IdempotencyKey {
+  id             BigInt   @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  key            String
+  requestHash    String   @map("request_hash")
+  status         String
+  responseStatus Int?     @map("response_status")
+  responseBody   Json?    @map("response_body")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, key])
+  @@map("idempotency_keys")
+}
+
+model MailOutbox {
+  id            BigInt    @id @default(autoincrement())
+  template      String
+  toAddress     String    @map("to_address")
+  vars          Json
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([sentAt, nextAttemptAt])
+  @@map("mail_outbox")
 }

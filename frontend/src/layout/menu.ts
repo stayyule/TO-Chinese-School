@@ -6,9 +6,37 @@ export type MenuItem = Required<MenuProps>['items'][number]
 /** Menu entries are shown only when the user holds the permission (UI hint; the API enforces access). */
 export function menuItems(can: (code: string) => boolean): MenuItem[] {
   const items: MenuItem[] = [{ key: '/', label: t('nav.home') }]
-  if (can('home.panel.student_parent')) items.push({ key: '/parent', label: t('nav.parent') })
-  if (can('people.read')) items.push({ key: '/registration/people', label: t('nav.registration') })
-  if (can('home.panel.accounting_officer')) items.push({ key: '/accounting', label: t('nav.accounting') })
+  if (can('home.panel.student_parent')) {
+    if (can('registration.self.checkout')) {
+      items.push({
+        key: '/parent',
+        label: t('nav.parent'),
+        children: [
+          { key: '/parent/family', label: t('nav.parent.family') },
+          { key: '/parent/registration', label: t('nav.parent.registration') },
+          { key: '/parent/payments', label: t('nav.parent.payments') },
+        ],
+      })
+    } else items.push({ key: '/parent', label: t('nav.parent') })
+  }
+  const office: MenuItem[] = []
+  if (can('people.read')) office.push({ key: '/registration/people', label: t('nav.registration.people') })
+  if (can('registration.assignments.read')) {
+    office.push({ key: '/registration/class-counts', label: t('nav.registration.classCounts') })
+    office.push({ key: '/registration/unassigned', label: t('nav.registration.unassigned') })
+  }
+  // People alone keeps the single "Registration" entry; the group appears once there is more to show.
+  if (can('registration.assignments.read')) items.push({ key: '/registration', label: t('nav.registration'), children: office })
+  else if (can('people.read')) items.push({ key: '/registration/people', label: t('nav.registration') })
+  const accounting: MenuItem[] = []
+  if (can('payments.in_person.read')) accounting.push({ key: '/accounting/in-person', label: t('nav.accounting.inPerson') })
+  if (can('payments.manual.read')) accounting.push({ key: '/accounting/manual-transactions', label: t('nav.accounting.manual') })
+  if (can('reports.payments.view')) {
+    accounting.push({ key: '/accounting/reports/payments-by-date', label: t('nav.accounting.paymentsByDate') })
+    accounting.push({ key: '/accounting/reports/charges-collected', label: t('nav.accounting.chargesCollected') })
+  }
+  if (accounting.length > 0) items.push({ key: '/accounting', label: t('nav.accounting'), children: accounting })
+  else if (can('home.panel.accounting_officer')) items.push({ key: '/accounting', label: t('nav.accounting') })
   const admin: MenuItem[] = []
   if (can('school_years.read')) admin.push({ key: '/admin/school-years', label: t('nav.admin.schoolYears') })
   if (can('school_classes.read')) admin.push({ key: '/admin/school-classes', label: t('nav.admin.schoolClasses') })

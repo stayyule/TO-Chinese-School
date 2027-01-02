@@ -27,6 +27,7 @@
 | `demo-admin` | Super User | 拥有全部权限,管理学年、班级、角色 |
 | `registrar` | Registration Officer | 注册组:查人、建家庭、管学年与班级(20 项权限) |
 | `principal` | Principal | 只有校长面板(1 项权限),用来展示"默认拒绝" |
+| `accountant` | Accounting Officer | 会计:现场缴费、手工交易、付款报表(阶段 2) |
 | `parent-chen` | Student Parent | 家长自助:只能看和改自己的家庭(7 项权限) |
 
 ## 3. 演示数据一览
@@ -108,7 +109,51 @@
 - Accounting、Instruction、Communication 等菜单目前只是占位页面,属于后续阶段。
 - 数据层:沿用旧库的 29 张表,新增表只做增量迁移,不改旧表,因此可以直接在生产库上平滑切换。
 
-## 6. 常见问题
+## 6. 阶段 2 演示:注册与付款(约 12 分钟)
+
+> 阶段 2 在分支 `feat/phase-2-registration-payment`。本节的页面行为只有自动化测试覆盖,**尚未在浏览器里点过**(全部按 ⚠️ 对待),正式演示前请先走一遍。后端流程(选班 → 结账 → 付款 → 分班 → 报表 → 现场缴费 → 手工分班)已由 `backend/test/phase2-flow.int-spec.ts` 端到端验证。
+
+**付款用的是假网关**(没有 Authorize.net 沙箱账号)。页面上选"卡片"就是选一个测试令牌,真实卡号从不经过页面或服务器:
+
+| 卡片(页面显示) | 令牌 | 结果 |
+|---|---|---|
+| Visa ending 4242 (approved) | `tok_approve` | 付款成功 |
+| Visa ending 0002 (declined) | `tok_decline` | 被银行拒绝,可换卡重试 |
+| Visa ending 0119 (gateway error) | `tok_error` | 处理出错,可稍后重试 |
+| Visa ending 0200 (held for review) | `tok_held` | 待审核(按出错处理并告警) |
+| Visa ending 0500 (gateway unreachable) | `tok_throw` | 网关不可达,付款状态由对账补正 |
+
+**准备:让注册窗口在今天打开。** 演示数据里的注册日期是按年份写死的,今天可能不在窗口内。用 `demo-admin` 在 Admin → School years 里编辑当前使用的学年,把注册开始日期改到过去、结束日期改到未来(已过去的日期系统不允许再改,所以请改还没过去的那个学年)。再用 `registrar` 在 Admin → School years 打开 "auto class assignment" 开关(第 5 幕要用)。会计的学年下拉依赖 `accountant` 的只读学年权限,若数据库不是新建的,先重新跑一遍 seed。
+
+### 第 8 幕:家长注册并付款(4 分钟)⚠️
+
+1. 用 `parent-chen` 登录 → 菜单 Parent → Register。只勾选 Emily(留 Kevin 给下一幕),选班型,点 Continue to fees。
+2. 看费用明细(注册费、学费、教材费、选修费、PVA/CCCA 会费、应付总额)。讲解点:金额全部由服务器重新计算,前端只提交选择。
+3. 点 Pay online,先选 **declined** 卡 → 看到拒绝提示;再选 **approved** 卡付款 → 确认页。
+4. 回首页看 "Class assignments":孩子已自动进班;Mailpit 里有收据邮件(教材和注册员通知邮件按开学日期决定是否发送)。
+5. 讲解点:每次付款带幂等键,网络中断后重试不会重复扣款;连点两次只会发出一个请求。
+
+### 第 9 幕:现场缴费与会计(3 分钟)⚠️
+
+1. 用 `parent-chen` 再注册 Kevin,结账后点 I will pay in person。
+2. 用 `accountant` 登录 → Accounting → In-person payments → Record payment,选 Cash,保存。该家庭的孩子随即进班。
+3. 手工交易:Manual transactions → New transaction,填学生 ID、付款人 ID(人员 ID 可在注册组的人员页 URL 里看到)、类型和金额。
+4. 报表:Payments by date 选今天;Charges collected 选学年,看六项合计。
+
+### 第 10 幕:注册组分班(3 分钟)⚠️
+
+1. 用 `registrar` 登录 → Registration → Class counts:各年级、各班人数与未分班人数。
+2. 点 Assign automatically:按家庭同班、人数最少优先的规则分班,页面显示分了几个、剩几个。学年没开自动分班时会提示关闭。
+3. Unassigned students:每个人带原因(要人工选 / 班已满 / 没有匹配班),点 Assign 手工安排;班级满员时仍可保存,只给出超员警告。
+
+### 阶段 2 已知限制(演示时如实说明)
+
+- 假网关:真实 Authorize.net 适配器与沙箱冒烟测试要等拿到账号后补,上线前必须完成。
+- 费用金额的黄金用例是手算的,尚未和旧系统逐条对照。
+- 已注册学生"只补报选修班"后端已支持,页面还没有入口。
+- 手工交易表单暂时直接填学生 ID 和付款人 ID。
+
+## 7. 常见问题
 
 | 现象 | 处理 |
 |---|---|

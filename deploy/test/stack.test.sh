@@ -110,6 +110,9 @@ check "compose.prod.yml defaults the api's TRUST_PROXY to 1 (got '$DEFAULT_TRUST
 check "compose.prod.yml gives the api a password-less DATABASE_MIGRATOR_URL" \
   test "$(prod_config "$NO_TRUST_ENV" --format json 2>/dev/null | jq -r '.services.api.environment.DATABASE_MIGRATOR_URL')" = "postgresql://tocs_migrator@postgres:5432/tocs"
 
+check "compose.prod.yml never allows the fake payment gateway" \
+  test "$(prod_config "$NO_TRUST_ENV" --format json 2>/dev/null | jq -r '.services.api.environment.ALLOW_FAKE_GATEWAY')" = null
+
 if ! compose up -d --build --wait --wait-timeout 300; then
   fail "stack starts and becomes healthy"
   compose ps -a || true

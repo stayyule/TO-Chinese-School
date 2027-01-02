@@ -4,6 +4,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { logger } from '../common/logger';
 import { MailService } from '../mail/mail.service';
+import { personalEmailAddress } from '../people/personal-email';
 import { PersonPhoneService } from '../people/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthTokenService } from './auth-token.service';
@@ -203,29 +204,9 @@ export class AccountService implements OnModuleDestroy {
     await this.mail.send('password_reset', to, { name: englishName(person) ?? person.chineseName ?? 'Parent', token });
   }
 
-  /**
-   * Person#personal_email_address: a person with an own address uses that address's email (blank = none, as the
-   * phone check also uses that address only); otherwise the first family, as parent then as child, each by id,
-   * whose address has a non-blank email.
-   */
-  private async personalEmailAddress(personId: number, own: { email: string | null } | null): Promise<string | null> {
-    if (own) return nonBlank(own.email);
-    const select = { address: { select: { email: true } } } as const;
-    const asParent = await this.prisma.family.findMany({
-      where: { OR: [{ parentOneId: personId }, { parentTwoId: personId }] },
-      orderBy: { id: 'asc' },
-      select,
-    });
-    const asChild = await this.prisma.family.findMany({
-      where: { familiesChildren: { some: { childId: personId } } },
-      orderBy: { id: 'asc' },
-      select,
-    });
-    for (const f of [...asParent, ...asChild]) {
-      const email = nonBlank(f.address?.email);
-      if (email) return email;
-    }
-    return null;
+  /** Person#personal_email_address (see people/personal-email.ts). */
+  private personalEmailAddress(personId: number, own: { email: string | null } | null): Promise<string | null> {
+    return personalEmailAddress(this.prisma, personId, own);
   }
 
   /**

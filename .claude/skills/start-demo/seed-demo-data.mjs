@@ -130,11 +130,12 @@ const pid = (first, last) => sql(`select id from people where english_first_name
 sql(
   [
     // staff accounts need a person row; reuse parent persons would be confusing, so create dedicated ones
-    `insert into people (english_first_name, english_last_name, chinese_name, gender, created_at, updated_at) values ('Rita','Registrar','註冊組長','F',now(),now()), ('Paul','Principal','校長','M',now(),now());`,
+    `insert into people (english_first_name, english_last_name, chinese_name, gender, created_at, updated_at) values ('Rita','Registrar','註冊組長','F',now(),now()), ('Paul','Principal','校長','M',now(),now()), ('Alex','Accountant','會計','M',now(),now());`,
     addUser('registrar', 'Registration Officer', `(select id from people where english_last_name='Registrar')`),
     addUser('principal', 'Principal', `(select id from people where english_last_name='Principal')`),
+    addUser('accountant', 'Accounting Officer', `(select id from people where english_last_name='Accountant')`),
     addUser('parent-chen', 'Student Parent', pid('Wei', 'Chen')),
   ].join('\n'),
 );
 
-console.log('seeded: 8 grades, 2 school years, %d classes, %d families, users: registrar / principal / parent-chen (password %s)', classes.length, families.length, PASSWORD);
+console.log('seeded: 8 grades, 2 school years, %d classes, %d families, users: registrar / principal / accountant / parent-chen (password %s)', classes.length, families.length, PASSWORD);

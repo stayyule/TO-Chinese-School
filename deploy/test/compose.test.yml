@@ -13,6 +13,10 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.backend
       target: runtime
+    environment:
+      # Only the fake gateway exists and the api refuses it in production. This throwaway stack is a demo deployment;
+      # deploy/compose.prod.yml must never set this (stack.test.sh checks).
+      ALLOW_FAKE_GATEWAY: demo
   migrate:
     image: tocs-stack-test/tocs-api:test-migrate
     build:

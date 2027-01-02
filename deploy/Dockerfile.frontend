@@ -5,7 +5,13 @@
 # Caddy runs as an unprivileged user on 8080/8443 (no CAP_NET_BIND_SERVICE needed; compose maps 80/443 onto them).
 
 ARG NODE_IMAGE=node:22.23.4-bookworm-slim
-ARG CADDY_IMAGE=caddy:2.10.2-alpine
+ARG CADDY_IMAGE=caddy:2.11.9-alpine
+# Caddy is compiled here: the binary in the official image is built with a Go release and modules that have fixed
+# HIGH vulnerabilities (the CI image scan fails on them). Bump these four together.
+ARG GO_IMAGE=golang:1.27.5-alpine
+ARG CADDY_VERSION=v2.11.9
+ARG XNET_VERSION=v0.64.0
+ARG COMPRESS_VERSION=v1.20.2
 
 FROM ${NODE_IMAGE} AS build
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
@@ -15,17 +21,38 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build && test -f dist/index.html
 
+FROM ${GO_IMAGE} AS caddy-build
+ARG CADDY_VERSION
+ARG XNET_VERSION
+ARG COMPRESS_VERSION
+WORKDIR /src
+COPY <<"GO" main.go
+package main
+
+import (
+	caddycmd "github.com/caddyserver/caddy/v2/cmd"
+	_ "github.com/caddyserver/caddy/v2/modules/standard"
+)
+
+func main() { caddycmd.Main() }
+GO
+RUN go mod init tocs-caddy \
+ && go get "github.com/caddyserver/caddy/v2@${CADDY_VERSION}" "golang.org/x/net@${XNET_VERSION}" \
+      "github.com/klauspost/compress@${COMPRESS_VERSION}" \
+ && go mod tidy \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -tags nobadger,nomysql,nopgx -o /caddy .
+
 FROM ${CADDY_IMAGE} AS web
 # Unprivileged runtime user. /data (certificates, ACME account) and /config are created owned by it, so the named
-# volumes mounted there inherit that ownership on first use. The upstream binary carries a file capability
-# (cap_net_bind_service+ep); with cap_drop: [ALL] the kernel refuses to exec such a file, and it is not needed on
-# high ports, so it is stripped (a plain copy does not keep the security.capability xattr).
+# volumes mounted there inherit that ownership on first use. The binary built above replaces the image's one, which
+# also drops its file capability (with cap_drop: [ALL] the kernel refuses to exec such a file; high ports need none).
+# apk upgrade: security fixes released after the base image was published.
+RUN apk upgrade --no-cache
+COPY --from=caddy-build /caddy /usr/bin/caddy
 RUN addgroup -S -g 10001 caddy \
  && adduser -S -D -H -u 10001 -G caddy -s /sbin/nologin caddy \
  && mkdir -p /data/caddy /config/caddy \
- && chown -R caddy:caddy /data /config \
- && cp /usr/bin/caddy /usr/bin/caddy.nocap \
- && mv -f /usr/bin/caddy.nocap /usr/bin/caddy
+ && chown -R caddy:caddy /data /config
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv
 # Fail the build on a malformed Caddyfile. Validation provisions a throwaway local CA, so it gets its own data and

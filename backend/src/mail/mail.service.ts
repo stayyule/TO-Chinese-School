@@ -11,7 +11,15 @@ export interface MailConfig {
   smtpUrl: string | undefined;
 }
 
-export type MailTemplate = 'account_invitation' | 'password_reset' | 'username_reminder';
+export type MailTemplate =
+  | 'account_invitation'
+  | 'password_reset'
+  | 'username_reminder'
+  | 'payment_confirmation'
+  | 'text_book_notification'
+  | 'registration_staff_notification'
+  | 'card_error_alert'
+  | 'ops_alert';
 
 export const MAIL_FROM = 'engineering@to-cs.org';
 const SUPPORT_EMAIL = 'engineering@to-cs.org';
@@ -21,6 +29,11 @@ const SUBJECTS: Record<MailTemplate, string> = {
   account_invitation: `${SUBJECT_PREFIX}Account Invitation`,
   password_reset: `${SUBJECT_PREFIX}Password Reset`,
   username_reminder: `${SUBJECT_PREFIX}Username Reminder`,
+  payment_confirmation: `${SUBJECT_PREFIX}Payment Confirmation`,
+  text_book_notification: 'TOCS - text books for new students',
+  registration_staff_notification: 'TOCS - new students registered',
+  card_error_alert: `${SUBJECT_PREFIX}Credit Card Processing Error`,
+  ops_alert: `${SUBJECT_PREFIX}Registration System Alert`,
 };
 
 /** Templates that carry a `token` var get a `link` built from this path. */
