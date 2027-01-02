@@ -18,6 +18,8 @@ interface Values {
   schoolClassId?: number | null
   electiveClassId?: number | null
 }
+/** Select value for "no grade": the year's assignment is removed. */
+const NO_GRADE = 0
 type Notice = { type: 'success' | 'warning'; text: string }
 
 function AssignmentForm({ yearId, studentId, counts, initialGrade }: { yearId: number; studentId: number; counts: ClassCounts; initialGrade: number | undefined }) {
@@ -27,14 +29,18 @@ function AssignmentForm({ yearId, studentId, counts, initialGrade }: { yearId: n
   const grade = Form.useWatch('gradeId', form)
   // An elective the officer never touched is not sent, so a paid elective is not wiped by choosing only a class.
   const electiveTouched = useRef(false)
-  const classes = counts.grades.find((g) => g.gradeId === grade)?.classes ?? []
+  const classes = grade === NO_GRADE ? [] : [...(counts.grades.find((g) => g.gradeId === grade)?.classes ?? []), ...(counts.everyday ?? [])]
 
   const { busy, error, notFound, submit } = useFormSubmit(
     form,
     async (v) => {
       const r = await apiJson<AdjustedAssignment>(`/registration-office/students/${studentId}/assignment`, {
         method: 'PUT',
-        body: JSON.stringify({ schoolYearId: yearId, gradeId: v.gradeId, schoolClassId: v.schoolClassId ?? null, ...(electiveTouched.current ? { electiveClassId: v.electiveClassId ?? null } : {}) }),
+        body: JSON.stringify(
+          v.gradeId === NO_GRADE
+            ? { schoolYearId: yearId, gradeId: null }
+            : { schoolYearId: yearId, gradeId: v.gradeId, schoolClassId: v.schoolClassId ?? null, ...(electiveTouched.current ? { electiveClassId: v.electiveClassId ?? null } : {}) },
+        ),
       })
       setNotice(r.warning === 'OVER_CAPACITY' ? { type: 'warning', text: t('assign.savedOver') } : { type: 'success', text: t('assign.saved') })
       await Promise.all([qc.invalidateQueries({ queryKey: countsKey(yearId) }), qc.invalidateQueries({ queryKey: unassignedKey(yearId) })])
@@ -62,7 +68,7 @@ function AssignmentForm({ yearId, studentId, counts, initialGrade }: { yearId: n
       {notice && <Alert type={notice.type} showIcon title={notice.text} role="status" style={{ marginBottom: 16 }} />}
       <Form.Item name="gradeId" label={t('assign.grade')} rules={[{ required: true, message: t('error.required') }]}>
         <Select
-          options={counts.grades.map((g) => ({ value: g.gradeId, label: g.name }))}
+          options={[...counts.grades.map((g) => ({ value: g.gradeId, label: g.name })), { value: NO_GRADE, label: t('assign.noGrade') }]}
           onChange={() => form.setFieldValue('schoolClassId', undefined)}
         />
       </Form.Item>

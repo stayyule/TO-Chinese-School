@@ -71,6 +71,8 @@ export function SignInPage() {
           <Link to="/forgot-username">{t('signin.forgotUsername')}</Link>
           <Link to="/forgot-password">{t('signin.forgotPassword')}</Link>
           <Link to="/register">{t('signin.register')}</Link>
+          <Link to="/contact">{t('link.contact')}</Link>
+          <Link to="/privacy">{t('link.privacy')}</Link>
         </Space>
       </Card>
     </main>

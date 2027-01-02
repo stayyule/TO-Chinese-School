@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Form, Input, Radio, Select, Space, Typography } from 'antd'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiJson } from '../../api/client'
 import { t } from '../../i18n'
 import { parseMoneyInput } from '../../lib/money'
@@ -31,6 +31,7 @@ const idRules = [
 export function ManualTransactionFormPage() {
   const [form] = Form.useForm<Values>()
   const navigate = useNavigate()
+  const studentId = useSearchParams()[0].get('studentId') ?? undefined
   const qc = useQueryClient()
   const { busy, error, notFound, submit } = useFormSubmit(
     form,
@@ -57,7 +58,7 @@ export function ManualTransactionFormPage() {
       <Form
         form={form}
         layout="vertical"
-        initialValues={{ transactionType: MANUAL_TYPES[0], paymentMethod: 'Check', transactionDate: pacificTodayIso() }}
+        initialValues={{ studentId, transactionType: MANUAL_TYPES[0], paymentMethod: 'Check', transactionDate: pacificTodayIso() }}
         onFinish={(v) => void submit(v)}
         disabled={busy}
         style={{ maxWidth: 420 }}

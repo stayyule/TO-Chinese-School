@@ -42,11 +42,11 @@ export class PayService {
 
   pay(user: AuthUser, paymentId: number, dto: PayDto, key: string): Promise<{ status: number; body: PayResultView }> {
     return this.idempotency
-      .run(user.id, key, IdempotencyService.hash({ paymentId, token: dto.token }), () => this.doPay(user, paymentId, dto.token))
+      .run(user.id, key, IdempotencyService.hash({ paymentId, token: dto.token, expected: dto.expectedTotalInCents }), () => this.doPay(user, paymentId, dto))
       .then((r) => ({ status: r.status, body: r.body }));
   }
 
-  private async doPay(user: AuthUser, paymentId: number, token: string): Promise<{ status: number; body: PayResultView }> {
+  private async doPay(user: AuthUser, paymentId: number, { token, expectedTotalInCents }: PayDto): Promise<{ status: number; body: PayResultView }> {
     const p = await this.checkout.ownPayment(user, paymentId); // 404 for "not yours"
     const view = async (result: PayResultView['result'], message: string | null = null): Promise<PayResultView> => ({ result, message, payment: await this.checkout.get(user, paymentId) });
     if (p.paid) return { status: 200, body: await view('PAID') };
@@ -63,6 +63,7 @@ export class PayService {
       await this.post.alertOps(null, 'negative_total', { paymentId, totalInCents: total });
       throw new AppError(422, 'NEGATIVE_TOTAL', 'The amount due is negative; please contact the registration office');
     }
+    if (total !== expectedTotalInCents) return { status: 409, body: await view('AMOUNT_CHANGED', CHANGED_MESSAGE) };
     if (total === 0) {
       await this.settlement.settleApproved(paymentId, null, null, { id: user.id, username: user.username });
       return { status: 200, body: await view('NO_CHARGE') };

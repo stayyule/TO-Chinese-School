@@ -1,0 +1,6 @@
+Dear Instructor,
+
+Your student {{student}} has withdrawn from class {{class}} on {{date}}.
+
+Regards,
+Thousand Oaks Chinese School

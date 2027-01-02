@@ -73,6 +73,7 @@ const STUDENT_PARENT_CODES = [
   'person.self.address.edit',
   'registration.self.checkout',
   'home.panel.student_parent',
+  'withdrawals.self.manage',
 ];
 
 describe('access: permission guard, route coverage, seed, /me (app connected as tocs_app)', () => {
@@ -244,7 +245,7 @@ describe('access: permission guard, route coverage, seed, /me (app connected as 
       const { userId } = await sessionFor('both', ['Student Parent', 'Instructor']);
       const result = await app.get(PermissionsService).forUser(userId);
       expect(result.roles).toEqual(['Instructor', 'Student Parent']);
-      expect([...result.permissions].sort()).toEqual([...STUDENT_PARENT_CODES, 'home.panel.instructor'].sort());
+      expect([...result.permissions].sort()).toEqual([...STUDENT_PARENT_CODES, 'home.panel.instructor', 'instruction.classes.read_own', 'instruction.room_parent.edit', 'instruction.marks.enter'].sort());
     });
   });
 
@@ -304,11 +305,14 @@ describe('access: permission guard, route coverage, seed, /me (app connected as 
         codes.filter((c) => /^(registration\.(self|assignments)\.|payments\.|reports\.payments\.)/.test(c)).sort();
       expect(phase2(await grants('Student Parent'))).toEqual(['registration.self.checkout']);
       expect(phase2(await grants('Accounting Officer'))).toEqual(
-        ['payments.in_person.read', 'payments.in_person.record', 'payments.in_person.remove', 'payments.manual.create', 'payments.manual.read', 'reports.payments.view'].sort(),
+        ['payments.detail.read', 'payments.in_person.read', 'payments.in_person.record', 'payments.in_person.remove', 'payments.manual.create', 'payments.manual.read', 'reports.payments.view'].sort(),
       );
       expect(await grants('Accounting Officer')).toContain('school_years.read'); // the charges-collected report's year picker
       expect(phase2(await grants('Registration Officer'))).toEqual(
-        ['registration.assignments.auto', 'registration.assignments.edit', 'registration.assignments.read'].sort(),
+        [
+          'payments.detail.read', 'payments.in_person.read', 'payments.in_person.record', 'payments.in_person.remove', 'payments.manual.create', 'payments.manual.read',
+          'registration.assignments.auto', 'registration.assignments.edit', 'registration.assignments.read',
+        ].sort(),
       );
       for (const role of ['Principal', 'Instructor', 'PVA', 'Communication Officer']) {
         expect(phase2(await grants(role))).toEqual([]);

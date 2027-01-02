@@ -16,6 +16,9 @@ import { HistoryPage } from '../pages/parent/HistoryPage'
 import { PayPage } from '../pages/parent/PayPage'
 import { RegistrationOptionsPage } from '../pages/parent/RegistrationOptionsPage'
 import { ReviewFeesPage } from '../pages/parent/ReviewFeesPage'
+import { WithdrawPage } from '../pages/parent/WithdrawPage'
+import { WithdrawalPage } from '../pages/withdrawals/WithdrawalPage'
+import { WithdrawalsPage } from '../pages/withdrawals/WithdrawalsPage'
 import { ChargesCollectedPage } from '../pages/accounting/ChargesCollectedPage'
 import { InPersonPaymentsPage } from '../pages/accounting/InPersonPaymentsPage'
 import { ManualTransactionFormPage } from '../pages/accounting/ManualTransactionFormPage'
@@ -29,6 +32,14 @@ import { RegisterPage } from '../pages/public/RegisterPage'
 import { RegisterWithInvitationPage } from '../pages/public/RegisterWithInvitationPage'
 import { ResetPasswordPage } from '../pages/public/ResetPasswordPage'
 import { SignInPage } from '../pages/public/SignInPage'
+import { DownloadsPage } from '../pages/downloads/DownloadsPage'
+import { ClassPage } from '../pages/instruction/ClassPage'
+import { FinalMarksPage } from '../pages/instruction/FinalMarksPage'
+import { MyClassesPage } from '../pages/instruction/MyClassesPage'
+import { PreviousMarksPage } from '../pages/instruction/PreviousMarksPage'
+import { ConsentSamplePage, ContactPage, PrivacyPage } from '../pages/public/InfoPages'
+import { RegistrationPaymentPage } from '../pages/accounting/RegistrationPaymentPage'
+import { ParentTransactionPage } from '../pages/parent/ParentTransactions'
 import { BookChargesPage } from '../pages/admin/BookChargesPage'
 import { InvitePage } from '../pages/admin/InvitePage'
 import { RoleDetailPage } from '../pages/admin/RoleDetailPage'
@@ -42,6 +53,7 @@ import { ClassCountsPage } from '../pages/registration/ClassCountsPage'
 import { UnassignedPage } from '../pages/registration/UnassignedPage'
 import { FamilyPage } from '../pages/registration/FamilyPage'
 import { NewFamilyPage } from '../pages/registration/NewFamilyPage'
+import { ActiveClassesPage, ActiveStudentsPage, DailySummaryPage, GradesPage, InstructorDiscountsPage, IntegrityPage, SiblingsPage, StaffAssignmentsPage } from '../pages/office/pages'
 import { PeoplePage } from '../pages/registration/PeoplePage'
 import { PersonPage } from '../pages/registration/PersonPage'
 
@@ -52,6 +64,9 @@ export const routes: RouteObject[] = [
     element: <Root />,
     children: [
       { path: '/signin', element: <SignInPage /> },
+      { path: '/contact', element: <ContactPage /> },
+      { path: '/privacy', element: <PrivacyPage /> },
+      { path: '/consent-sample', element: <ConsentSamplePage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/forgot-username', element: <ForgotUsernamePage /> },
@@ -76,12 +91,14 @@ export const routes: RouteObject[] = [
               { path: 'parent/registration/pay/:paymentId', element: guard('registration.self.checkout', <PayPage />) },
               { path: 'parent/registration/confirmation/:paymentId', element: guard('registration.self.checkout', <ConfirmationPage />) },
               { path: 'parent/payments', element: guard('registration.self.checkout', <HistoryPage />) },
+              { path: 'parent/transactions/:id', element: guard('registration.self.checkout', <ParentTransactionPage />) },
+              { path: 'parent/withdraw', element: guard('withdrawals.self.manage', <WithdrawPage />) },
               { path: 'parent/*', element: <NotFound /> },
               { path: 'registration/people', element: guard('people.read', <PeoplePage />) },
               { path: 'registration/people/:personId', element: guard('people.read', <PersonPage />) },
               { path: 'registration/families/new', element: guard('families.create', <NewFamilyPage />) },
               { path: 'registration/families/:familyId', element: guard('families.read', <FamilyPage />) },
-              { path: 'registration/class-counts', element: guard('registration.assignments.read', <ClassCountsPage />) },
+              { path: 'registration/class-counts', element: guard('classes.counts.read', <ClassCountsPage />) },
               { path: 'registration/unassigned', element: guard('registration.assignments.read', <UnassignedPage />) },
               { path: 'registration/students/:studentId/assignment', element: guard('registration.assignments.edit', <AssignmentPage />) },
               { path: 'registration/*', element: <NotFound /> },
@@ -92,6 +109,7 @@ export const routes: RouteObject[] = [
               { path: 'accounting/manual-transactions/:id', element: guard('payments.manual.read', <ManualTransactionPage />) },
               { path: 'accounting/reports/payments-by-date', element: guard('reports.payments.view', <PaymentsByDatePage />) },
               { path: 'accounting/reports/charges-collected', element: guard('reports.payments.view', <ChargesCollectedPage />) },
+              { path: 'accounting/registration-payments/:id', element: guard('payments.detail.read', <RegistrationPaymentPage />) },
               { path: 'accounting/*', element: <NotFound /> },
               { path: 'admin/school-years', element: guard('school_years.read', <SchoolYearsPage />) },
               { path: 'admin/school-years/new', element: guard('school_years.create', <SchoolYearNewPage />) },
@@ -104,8 +122,22 @@ export const routes: RouteObject[] = [
               { path: 'admin/roles/:roleId', element: guard('access.roles.read', <RoleDetailPage />) },
               { path: 'admin/invitations', element: guard('auth.invitations.create', <InvitePage />) },
               { path: 'admin/*', element: <NotFound /> },
-              { path: 'instruction/*', element: <Placeholder title="nav.instruction" /> },
-              { path: 'communication/*', element: <Placeholder title="nav.communication" /> },
+              { path: 'withdrawals', element: guard('withdrawals.read', <WithdrawalsPage />) },
+              { path: 'withdrawals/:requestId', element: guard('withdrawals.read', <WithdrawalPage />) },
+              { path: 'office/active-classes', element: guard('classes.active.read', <ActiveClassesPage />) },
+              { path: 'office/active-students', element: guard('reports.registration.view', <ActiveStudentsPage />) },
+              { path: 'office/registration-integrity', element: guard('reports.registration.view', <IntegrityPage />) },
+              { path: 'office/siblings', element: guard('reports.registration.view', <SiblingsPage />) },
+              { path: 'office/daily-summary', element: guard('reports.daily_summary.view', <DailySummaryPage />) },
+              { path: 'office/instructor-discounts', element: guard('reports.instructor_discount.view', <InstructorDiscountsPage />) },
+              { path: 'office/staff-assignments', element: guard('staff_assignments.read', <StaffAssignmentsPage />) },
+              { path: 'office/grades', element: guard('grades.read', <GradesPage />) },
+              { path: 'instruction', element: guard('instruction.classes.read_own', <MyClassesPage />) },
+              { path: 'instruction/classes/:classId', element: guard('instruction.classes.read_own', <ClassPage />) },
+              { path: 'instruction/classes/:classId/final-marks', element: guard('instruction.classes.read_own', <FinalMarksPage />) },
+              { path: 'instruction/previous-marks', element: guard('instruction.marks.manage', <PreviousMarksPage />) },
+              { path: 'instruction/*', element: <NotFound /> },
+              { path: 'downloads', element: <DownloadsPage /> },
               { path: '*', element: <NotFound /> },
             ],
           },

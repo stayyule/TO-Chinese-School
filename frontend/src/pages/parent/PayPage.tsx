@@ -37,7 +37,7 @@ function Pay({ payment }: { payment: Payment }) {
       const res = await apiFetch(`/registration/payments/${String(payment.id)}/pay`, {
         method: 'POST',
         headers: { 'Idempotency-Key': attemptKey.current },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, expectedTotalInCents: payment.grandTotal }),
       })
       if (res.status !== 200 && res.status !== 409) throw await toApiError(res)
       const body = (await res.json()) as PayResult | { code?: string }

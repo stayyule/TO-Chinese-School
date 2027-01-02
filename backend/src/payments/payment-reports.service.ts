@@ -21,7 +21,7 @@ export interface ChargesCollectedView {
 export class PaymentReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Paid payments whose last update falls on that Pacific day (the day mapped to a half-open UTC range), newest first. */
+  /** Paid payments received (rows from before `paid_at` existed: last updated) on that Pacific day (the day mapped to a half-open UTC range), newest first. */
   async paymentsByDate(date: string): Promise<InPersonPaymentView[]> {
     let day;
     try {
@@ -31,8 +31,8 @@ export class PaymentReportsService {
     }
     const { start, end } = pacificDayToUtcRange(day);
     const rows = await this.prisma.registrationPayment.findMany({
-      where: { paid: true, updatedAt: { gte: start, lt: end } },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      where: { paid: true, OR: [{ paidAt: { gte: start, lt: end } }, { paidAt: null, updatedAt: { gte: start, lt: end } }] },
+      orderBy: [{ paidAt: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }, { id: 'desc' }],
       include: { ...PAYMENT_INCLUDE, paidBy: true },
     });
     return rows.map(withPayer);

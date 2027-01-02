@@ -73,3 +73,8 @@ export function isFrozenDate(stored: string | null | undefined, todayIso: string
 export function pacificTodayIso(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
+
+/** Names and end dates only: readable by every signed-in user, unlike the school year pages. */
+export function useSchoolYearNames() {
+  return useQuery({ queryKey: ['school-year-names'], queryFn: () => apiJson<Array<Pick<SchoolYear, 'id' | 'name' | 'endDate'>>>('/school-years/names') })
+}

@@ -11,8 +11,8 @@ import { PERMISSION_CODES, PERMISSION_DESCRIPTIONS, PermissionCode, SUPER_USER_R
 
 export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCode[]]> = [
   [SUPER_USER_ROLE, []],
-  ['Principal', ['home.panel.principal']],
-  ['Academic Vice Principal', ['home.panel.academic_vice_principal']],
+  ['Principal', ['home.panel.principal', 'staff_assignments.read', 'reports.daily_summary.view', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all']],
+  ['Academic Vice Principal', ['home.panel.academic_vice_principal', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all']],
   [
     'Registration Officer',
     [
@@ -38,7 +38,26 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'registration.assignments.read',
       'registration.assignments.edit',
       'registration.assignments.auto',
+      'withdrawals.read',
+      'withdrawals.decide',
+      'payments.in_person.read', // legacy db/seeds.rb
+      'payments.in_person.record', // legacy db/seeds.rb
+      'payments.in_person.remove', // legacy db/seeds.rb
+      'payments.manual.read', // legacy db/seeds.rb
+      'payments.manual.create', // legacy db/seeds.rb
       'home.panel.registration_officer',
+      'instructor_assignments.read',
+      'instructor_assignments.edit',
+      'reports.registration.view',
+      'reports.daily_summary.view',
+      'classes.active.read',
+      'classes.counts.read',
+      'people.transactions.read',
+      'payments.detail.read',
+      'instruction.classes.read_own',
+      'instruction.classes.read_all',
+      'documents.student_lists',
+      'exports.registration',
     ],
   ],
   [
@@ -51,14 +70,19 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'payments.manual.create',
       'reports.payments.view',
       'school_years.read', // the charges-collected report picks a school year
+      'withdrawals.read',
       'home.panel.accounting_officer',
+      'reports.instructor_discount.view',
+      'reports.daily_summary.view',
+      'classes.counts.read',
+      'payments.detail.read',
     ],
   ],
-  ['Activity Officer', ['home.panel.activity_officer']],
-  ['Communication Officer', ['home.panel.communication_officer']],
-  ['Instruction Officer', ['home.panel.instruction_officer']],
-  ['Instructor', ['home.panel.instructor']],
-  ['Room Parent', ['home.panel.instructor']],
+  ['Activity Officer', ['home.panel.activity_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'documents.fire_drill', 'exports.activity']],
+  ['Communication Officer', ['home.panel.communication_officer', 'classes.counts.read', 'documents.picture_form', 'exports.communication']],
+  ['Instruction Officer', ['home.panel.instruction_officer', 'classes.active.read', 'classes.counts.read', 'instruction.classes.read_own', 'instruction.classes.read_all', 'instruction.room_parent.edit', 'instruction.marks.enter', 'instruction.marks.manage', 'exports.instruction']],
+  ['Instructor', ['home.panel.instructor', 'instruction.classes.read_own', 'instruction.room_parent.edit', 'instruction.marks.enter']],
+  ['Room Parent', ['home.panel.instructor', 'instruction.classes.read_own']],
   [
     'Student Parent',
     [
@@ -69,11 +93,12 @@ export const ROLE_GRANTS: ReadonlyArray<readonly [string, readonly PermissionCod
       'person.self.address.create',
       'person.self.address.edit',
       'registration.self.checkout',
+      'withdrawals.self.manage',
       'home.panel.student_parent',
     ],
   ],
-  ['CCCA Staff', []],
-  ['PVA', ['home.panel.pva']],
+  ['CCCA Staff', ['exports.ccca']],
+  ['PVA', ['home.panel.pva', 'withdrawals.read']],
 ];
 
 export async function seed(prisma: PrismaClient): Promise<void> {

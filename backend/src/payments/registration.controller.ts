@@ -8,7 +8,7 @@ import { CheckoutService } from './checkout.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { ElectivePaymentDto } from './dto/elective-payment.dto';
 import { PayDto } from './dto/pay.dto';
-import { ElectivePaymentService, type ElectivePayResultView } from './elective-payment.service';
+import { ElectivePaymentService, type ElectiveOptionsView, type ElectivePayResultView } from './elective-payment.service';
 import type { PaymentView, RegistrationOptionsView } from './dto/views';
 import { IdempotencyService } from './idempotency.service';
 import { PayService, type PayResultView } from './pay.service';
@@ -101,6 +101,13 @@ export class RegistrationController {
     const result = await this.payments.pay(userOf(req), id, dto, IdempotencyService.requireKey(key));
     res.status(result.status);
     return result.body;
+  }
+
+  /** Who can still add an elective class, and what it costs. */
+  @Get('elective-options')
+  @RequirePermission('registration.self.checkout')
+  electiveOptions(@IdQuery('schoolYearId') schoolYearId: number, @Req() req: AuthedRequest): Promise<ElectiveOptionsView> {
+    return this.electives.options(userOf(req), schoolYearId);
   }
 
   /** Elective-only registration of an already registered student; one student per request. */

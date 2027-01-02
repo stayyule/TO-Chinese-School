@@ -31,7 +31,7 @@ type Row = ManualTransaction & { student: Person | null; transactionBy: Person |
 const NEGATIVE_TYPES = ['Other Refund', 'Withdrawal'];
 const nameOf = (p: Person | null): string | null => (p ? [p.englishFirstName, p.englishLastName].filter(Boolean).join(' ') || p.chineseName : null);
 
-function toView(r: Row): ManualTransactionView {
+export function toView(r: Row): ManualTransactionView {
   return {
     id: r.id,
     studentId: r.studentId,

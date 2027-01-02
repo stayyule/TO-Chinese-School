@@ -6,6 +6,9 @@ const PUBLIC_PATTERNS: RegExp[] = [
   /^\/forgot-username\/?$/,
   /^\/reset-password\/[^/]+\/?$/,
   /^\/register-with-invitation\/[^/]+\/?$/,
+  /^\/contact\/?$/,
+  /^\/privacy\/?$/,
+  /^\/consent-sample\/?$/,
 ]
 
 export function isPublicPath(pathname: string): boolean {

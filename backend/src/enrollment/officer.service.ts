@@ -16,6 +16,8 @@ const ELECTIVE = 'ELECTIVE';
 export interface ClassCountsView {
   grades: { gradeId: number; name: string; count: number; classes: { classId: number; name: string; count: number }[] }[];
   electives: { classId: number; name: string; count: number }[];
+  /** Everyday Chinese (EC) classes belong to no grade. */
+  everyday: { classId: number; name: string; count: number }[];
   unassigned: number;
 }
 export type UnassignedReason = 'NEEDS_OFFICER' | 'FULL' | 'NO_CLASS';
@@ -29,7 +31,7 @@ export interface UnassignedView {
 }
 export interface AdjustedView {
   studentId: number;
-  gradeId: number;
+  gradeId: number | null;
   schoolClassId: number | null;
   electiveClassId: number | null;
   warning: 'OVER_CAPACITY' | null;
@@ -79,6 +81,7 @@ export class OfficerService {
         }))
         .filter((g) => g.count > 0 || g.classes.length > 0),
       electives: classes.filter((c) => c.schoolClassType === ELECTIVE).map((c) => ({ classId: c.id, name: className(c), count: rows.filter((r) => r.electiveClassId === c.id).length })),
+      everyday: classes.filter((c) => c.schoolClassType === EC).map((c) => ({ classId: c.id, name: className(c), count: inClass(c.id) })),
       unassigned: unassigned.length,
     };
   }
@@ -89,12 +92,14 @@ export class OfficerService {
     const flags = await this.prisma.studentStatusFlag.findMany({ where: { schoolYearId, registered: true }, select: { studentId: true } });
     const ids = [...new Set(flags.flatMap((f) => (f.studentId === null ? [] : [f.studentId])))];
     if (ids.length === 0) return [];
-    const [assignments, prefs, people, classes] = await Promise.all([
+    const [assignments, prefs, people, classes, heads] = await Promise.all([
       this.prisma.studentClassAssignment.findMany({ where: { schoolYearId, studentId: { in: ids } }, orderBy: { id: 'asc' } }),
       this.prisma.registrationPreference.findMany({ where: { schoolYearId, studentId: { in: ids } }, orderBy: { id: 'asc' } }),
       this.prisma.person.findMany({ where: { id: { in: ids } }, select: { id: true, englishFirstName: true, englishLastName: true, chineseName: true } }),
       this.activeClasses(this.prisma, schoolYearId),
+      this.prisma.studentClassAssignment.groupBy({ by: ['schoolClassId'], where: { schoolYearId, schoolClassId: { not: null } }, _count: { _all: true } }),
     ]);
+    const headCount = new Map(heads.map((h) => [h.schoolClassId, h._count._all]));
     const out: UnassignedView[] = [];
     for (const p of people) {
       const own = assignments.filter((a) => a.studentId === p.id);
@@ -107,8 +112,7 @@ export class OfficerService {
         const matching = classes.filter((c) => c.gradeId === gradeId && c.schoolClassType === type);
         if (matching.length === 0) reason = 'NO_CLASS';
         else if (matching.length === 1) {
-          const n = await this.assignments.headCount(this.prisma, matching[0].id, schoolYearId);
-          if (n >= (matching[0].maxSize ?? DEFAULT_MAX_SIZE)) reason = 'FULL';
+          if ((headCount.get(matching[0].id) ?? 0) >= (matching[0].maxSize ?? DEFAULT_MAX_SIZE)) reason = 'FULL';
         }
       }
       out.push({ studentId: p.id, englishName: `${p.englishFirstName ?? ''} ${p.englishLastName ?? ''}`.trim(), chineseName: p.chineseName, gradeId, preferredType: type, reason });
@@ -120,7 +124,9 @@ export class OfficerService {
     await this.year(dto.schoolYearId);
     const student = await this.prisma.person.findUnique({ where: { id: studentId }, select: { id: true } });
     if (!student) throw notFound('Student');
-    const grade = await this.prisma.grade.findUnique({ where: { id: dto.gradeId }, select: { id: true } });
+    if (dto.gradeId === null) return this.unassign(user, studentId, dto);
+    const gradeId = dto.gradeId;
+    const grade = await this.prisma.grade.findUnique({ where: { id: gradeId }, select: { id: true } });
     if (!grade) throw invalid('gradeId is unknown');
     const schoolClassId = dto.schoolClassId ?? null;
     const requestedElective = dto.electiveClassId ?? null; // undefined (absent) means "leave the elective as it is"
@@ -128,7 +134,7 @@ export class OfficerService {
     const cls = schoolClassId === null ? null : active.find((c) => c.id === schoolClassId);
     if (schoolClassId !== null) {
       if (!cls) throw invalid('schoolClassId is not an active class of the school year');
-      if (cls.schoolClassType !== EC && cls.gradeId !== dto.gradeId) throw invalid('schoolClassId is not a class of that grade');
+      if (cls.schoolClassType !== EC && cls.gradeId !== gradeId) throw invalid('schoolClassId is not a class of that grade');
     }
     if (requestedElective !== null && active.find((c) => c.id === requestedElective)?.schoolClassType !== ELECTIVE) throw invalid('electiveClassId is not an active elective class');
 
@@ -136,7 +142,7 @@ export class OfficerService {
       const now = this.clock.now();
       const existing = await tx.studentClassAssignment.findFirst({ where: { studentId, schoolYearId: dto.schoolYearId }, orderBy: { id: 'asc' } });
       const electiveClassId = dto.electiveClassId === undefined ? (existing?.electiveClassId ?? null) : requestedElective;
-      const data = { gradeId: dto.gradeId, schoolClassId, electiveClassId, updatedAt: now };
+      const data = { gradeId, schoolClassId, electiveClassId, updatedAt: now };
       if (existing) await tx.studentClassAssignment.update({ where: { id: existing.id }, data });
       else await tx.studentClassAssignment.create({ data: { ...data, studentId, schoolYearId: dto.schoolYearId, createdAt: now } });
       let warning: AdjustedView['warning'] = null;
@@ -151,12 +157,24 @@ export class OfficerService {
           actorUsername: user.username ?? undefined,
           targetType: 'student',
           targetId: studentId,
-          meta: { schoolYearId: dto.schoolYearId, before: existing ? { gradeId: existing.gradeId, schoolClassId: existing.schoolClassId, electiveClassId: existing.electiveClassId } : null, after: { gradeId: dto.gradeId, schoolClassId, electiveClassId }, warning },
+          meta: { schoolYearId: dto.schoolYearId, before: existing ? { gradeId: existing.gradeId, schoolClassId: existing.schoolClassId, electiveClassId: existing.electiveClassId } : null, after: { gradeId, schoolClassId, electiveClassId }, warning },
         },
         tx,
       );
-      return { studentId, gradeId: dto.gradeId, schoolClassId, electiveClassId, warning };
+      return { studentId, gradeId, schoolClassId, electiveClassId, warning };
     });
+  }
+
+  /** "No grade" removes the year's assignment (legacy). */
+  private async unassign(user: AuthUser, studentId: number, dto: AdjustAssignmentDto): Promise<AdjustedView> {
+    if (dto.schoolClassId != null || dto.electiveClassId != null) throw invalid('A class needs a grade');
+    await this.prisma.$transaction(async (tx) => {
+      const key = { studentId, schoolYearId: dto.schoolYearId };
+      const before = await tx.studentClassAssignment.findFirst({ where: key, orderBy: { id: 'asc' }, select: { gradeId: true, schoolClassId: true, electiveClassId: true } });
+      await tx.studentClassAssignment.deleteMany({ where: key });
+      await this.audit.record({ action: 'enrollment.adjusted', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'student', targetId: studentId, meta: { schoolYearId: dto.schoolYearId, before, after: null } }, tx);
+    });
+    return { studentId, gradeId: null, schoolClassId: null, electiveClassId: null, warning: null };
   }
 
   /**

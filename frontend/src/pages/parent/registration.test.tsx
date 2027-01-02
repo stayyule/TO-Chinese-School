@@ -158,7 +158,9 @@ describe('pay page', () => {
   const payHandler = (log: { keys: (string | null)[]; tokens: string[] }, answer: () => Response | Promise<Response>) =>
     http.post('/api/v1/registration/payments/41/pay', async ({ request }) => {
       log.keys.push(request.headers.get('Idempotency-Key'))
-      log.tokens.push(((await request.json()) as { token: string }).token)
+      const sent = (await request.json()) as { token: string; expectedTotalInCents: number }
+      expect(sent.expectedTotalInCents).toEqual(expect.any(Number))
+      log.tokens.push(sent.token)
       return answer()
     })
 

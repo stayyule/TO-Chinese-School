@@ -19,7 +19,9 @@ ENV CHECKPOINT_DISABLE=1 \
     NPM_CONFIG_FUND=false \
     NPM_CONFIG_AUDIT=false
 # openssl: lets Prisma detect libssl 3.0 and load its query engine. ca-certificates: TLS to SMTP / the database.
+# upgrade: security fixes released after the base image was published (the CI image scan fails on them).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -57,6 +59,9 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY backend/package.json ./
+# Chinese-capable font of the PDF forms, shared with the legacy application.
+COPY chineseschool/lib/data/fonts/ArialUnicode.ttf ./fonts/ArialUnicode.ttf
+ENV PDF_FONT_PATH=/app/fonts/ArialUnicode.ttf
 # Everything stays root-owned and read-only for the runtime user; compose additionally mounts / read-only.
 RUN node -e "require('argon2'); require('@prisma/client')" \
  && [ "$(id -u node):$(id -g node)" = "1000:1000" ] \
@@ -70,7 +75,8 @@ CMD ["node", "dist/main.js"]
 FROM base AS migrate
 RUN apt-get update \
  && apt-get install -y --no-install-recommends postgresql-client \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/lib/node_modules/corepack /usr/local/bin/corepack
 COPY --from=build /app/node_modules ./node_modules
 COPY backend/package.json ./
 COPY backend/prisma ./prisma

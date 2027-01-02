@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { cents } from '../common/cents';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
+import { comparePacific, fromDbDate } from '../common/pacific-date';
 import { FeeContextService } from '../fees/fee-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ElectivePaymentDto } from './dto/elective-payment.dto';
@@ -17,6 +18,11 @@ export interface ElectivePayResultView {
   result: 'PAID' | 'DECLINED' | 'ERROR' | 'PENDING';
   paid: Array<{ studentId: number; amount: number }>;
   message: string | null;
+}
+
+export interface ElectiveOptionsView {
+  fee: number;
+  students: Array<{ studentId: number; englishName: string | null; chineseName: string | null; electiveClasses: Array<{ id: number; name: string }> }>;
 }
 
 const AP_GRADES = ['9', '10', '11'];
@@ -39,7 +45,7 @@ export class ElectivePaymentService {
   ) {}
 
   pay(user: AuthUser, dto: ElectivePaymentDto, key: string): Promise<{ status: number; body: ElectivePayResultView }> {
-    const hash = IdempotencyService.hash({ schoolYearId: dto.schoolYearId, items: dto.items, token: dto.token });
+    const hash = IdempotencyService.hash({ schoolYearId: dto.schoolYearId, items: dto.items, token: dto.token, expected: dto.expectedTotalInCents });
     return this.idempotency.run(user.id, key, hash, () => this.doPay(user, dto)).then((r) => ({ status: r.status, body: r.body }));
   }
 
@@ -57,9 +63,13 @@ export class ElectivePaymentService {
 
     const current = await this.prisma.studentClassAssignment.findFirst({ where: { studentId, schoolYearId: dto.schoolYearId }, select: { electiveClassId: true } });
     if (current?.electiveClassId != null || (feeRow.electiveClassFeeInCents ?? 0) > 0) throw new AppError(422, 'ELECTIVE_ALREADY_CHOSEN', 'The student already has an elective class this school year');
+    const leaving = await this.prisma.withdrawRequestDetail.findFirst({ where: { studentId, electiveClassOnly: { not: 'Y' }, withdrawRequest: { schoolYearId: dto.schoolYearId, statusCode: 'P' } }, select: { id: true } });
+    if (leaving) throw new AppError(422, 'WITHDRAWAL_PENDING', 'A withdrawal request for this student is waiting for approval');
+    if (await this.yearIsOver(dto.schoolYearId)) throw invalidChoice('The school year is over');
     await this.checkElective(studentId, electiveClassId, dto.schoolYearId);
     const year = await this.feeContext.loadYear(dto.schoolYearId);
     const amount = year.electiveClassFee;
+    if (amount !== dto.expectedTotalInCents) throw new AppError(409, 'AMOUNT_CHANGED', 'The elective class fee has changed. Please review it and confirm again.');
 
     const now = this.clock.now();
     const row = await this.prisma.$transaction(async (tx) => {
@@ -103,6 +113,41 @@ export class ElectivePaymentService {
       await this.audit.record({ action: 'payments.elective_paid', actorUserId: user.id, actorUsername: user.username ?? undefined, targetType: 'registration_payment', targetId: paymentId, meta: { studentId, electiveClassId, gatewayTransactionId: a.gatewayId, amountInCents: amount } }, tx);
       await this.post.notifyElective(tx, paymentId, studentId, a.gatewayId);
     });
+  }
+
+  private async yearIsOver(schoolYearId: number): Promise<boolean> {
+    const year = await this.prisma.schoolYear.findUnique({ where: { id: schoolYearId }, select: { endDate: true } });
+    return !!year?.endDate && comparePacific(this.clock.today(), fromDbDate(year.endDate)) > 0;
+  }
+
+  /** The family's paid students without an elective, each with the electives they may still add. */
+  async options(user: AuthUser, schoolYearId: number): Promise<ElectiveOptionsView> {
+    const year = await this.feeContext.loadYear(schoolYearId);
+    const view: ElectiveOptionsView = { fee: year.electiveClassFee, students: [] };
+    if (user.personId === null || (await this.yearIsOver(schoolYearId))) return view;
+    const family = await this.feeContext.loadFamily(user.personId, schoolYearId);
+    const electives = (await this.prisma.schoolClassActiveFlag.findMany({ where: { schoolYearId, active: true, schoolClass: { schoolClassType: 'ELECTIVE' } }, include: { schoolClass: true }, orderBy: { schoolClassId: 'asc' } }))
+      .flatMap((f) => (f.schoolClass ? [f.schoolClass] : []));
+    for (const studentId of [...family.registeredStudentIds].sort((a, b) => a - b)) {
+      const feeRow = await this.prisma.studentFeePayment.findFirst({ where: { studentId, registrationPayment: { paid: true, schoolYearId } }, orderBy: { id: 'desc' } });
+      if (!feeRow || feeRow.electiveClassFeeInCents > 0) continue;
+      const current = await this.prisma.studentClassAssignment.findFirst({ where: { studentId, schoolYearId }, select: { electiveClassId: true } });
+      if (current?.electiveClassId != null) continue;
+      const leaving = await this.prisma.withdrawRequestDetail.findFirst({ where: { studentId, electiveClassOnly: { not: 'Y' }, withdrawRequest: { schoolYearId, statusCode: 'P' } }, select: { id: true } });
+      if (leaving) continue;
+      const allowed: Array<{ id: number; name: string }> = [];
+      for (const c of electives) {
+        try {
+          await this.checkElective(studentId, c.id, schoolYearId);
+          allowed.push({ id: c.id, name: `${c.chineseName ?? ''}(${c.englishName ?? ''})` });
+        } catch (e) {
+          if (!(e instanceof AppError && e.code === 'INVALID_CHOICE')) throw e;
+        }
+      }
+      const p = await this.prisma.person.findUniqueOrThrow({ where: { id: studentId } });
+      if (allowed.length > 0) view.students.push({ studentId, englishName: [p.englishFirstName, p.englishLastName].filter(Boolean).join(' ') || null, chineseName: p.chineseName, electiveClasses: allowed });
+    }
+    return view;
   }
 
   /** Active elective this year, with room, allowed for the student's age, and Chinese AP only for grades 9-11. */

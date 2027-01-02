@@ -11,7 +11,7 @@ import { PaymentGateway } from '../src/payments/gateway/payment-gateway';
 import { ReconcileService } from '../src/payments/reconcile.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { appRoleUrl, resetDatabase, testDatabaseUrl } from './helpers/db';
-import { api, buildWorld, parentFamily, personWithUser, SEASON_NOW, type World } from './helpers/registration-world';
+import { due, api, buildWorld, parentFamily, personWithUser, SEASON_NOW, type World } from './helpers/registration-world';
 
 const TOTAL = (2000 + 38000 + 2000) * 2 + 1500 + 2000; // two grade-1 students, regular season, plus both dues
 
@@ -29,8 +29,8 @@ describe('POST /registration/payments/:id/pay (fake gateway, app connected as to
 
   const item = (studentId: number) => ({ studentId, gradeId: w.g1, schoolClassType: 'S', electiveClassId: null });
   const createPayment = async (sid = mine.sid, kids = mine.kids): Promise<number> => (await api(app, 'post', '/registration/checkouts', sid, { schoolYearId: w.y1, items: kids.map(item) })).body.id;
-  const pay = (sid: string, id: number, token: string, key: string | null = `key-${++n}`) =>
-    api(app, 'post', `/registration/payments/${id}/pay`, sid, { token }, key === null ? {} : { 'Idempotency-Key': key });
+  const pay = async (sid: string, id: number, token: string, key: string | null = `key-${++n}`) =>
+    api(app, 'post', `/registration/payments/${id}/pay`, sid, { token, expectedTotalInCents: await due(admin, id) }, key === null ? {} : { 'Idempotency-Key': key });
   const gatewayRows = (paymentId: number) => admin.gatewayTransaction.findMany({ where: { registrationPaymentId: paymentId }, orderBy: { id: 'asc' } });
 
   beforeAll(async () => {
@@ -176,7 +176,7 @@ describe('POST /registration/payments/:id/pay (fake gateway, app connected as to
   it('404s another parent payment and 401s anonymous', async () => {
     const id = await createPayment();
     expect((await pay(theirs.sid, id, 'tok_approve')).status).toBe(404);
-    expect((await api(app, 'post', `/registration/payments/${id}/pay`, undefined, { token: 'tok_approve' }, { 'Idempotency-Key': 'x' })).status).toBe(401);
+    expect((await api(app, 'post', `/registration/payments/${id}/pay`, undefined, { token: 'tok_approve', expectedTotalInCents: await due(admin, id) }, { 'Idempotency-Key': 'x' })).status).toBe(401);
     expect(await gatewayRows(id)).toHaveLength(0);
   });
 

@@ -24,7 +24,7 @@ describe('PANELS', () => {
   })
 })
 
-const PHASE2 = ['registration.assignments.read', 'payments.in_person.read', 'payments.manual.read', 'reports.payments.view']
+const PHASE2 = ['registration.assignments.read', 'classes.counts.read', 'classes.active.read', 'reports.registration.view', 'reports.daily_summary.view', 'reports.instructor_discount.view', 'staff_assignments.read', 'grades.read', 'payments.in_person.read', 'payments.manual.read', 'reports.payments.view']
 
 describe('home page', () => {
   it('shows only the Student Parent panel to a Student Parent', async () => {
@@ -68,7 +68,7 @@ describe('home page', () => {
   })
 
   it('shows every link to a Super User', async () => {
-    mockMe([...PANELS.map((p) => p.permission), ...ADMIN, ...PHASE2, 'registration.self.checkout'], ['Super User'])
+    mockMe([...PANELS.map((p) => p.permission), ...ADMIN, ...PHASE2, 'instruction.classes.read_own', 'instruction.marks.manage', 'exports.activity', 'exports.communication', 'exports.instruction', 'exports.registration', 'registration.self.checkout', 'withdrawals.read', 'withdrawals.self.manage'], ['Super User'])
     server.use(http.get('/api/v1/registration/current-year', () => HttpResponse.json({ schoolYear: null })))
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Principal Resources' })).toBeInTheDocument()

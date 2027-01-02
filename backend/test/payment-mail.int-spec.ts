@@ -10,7 +10,7 @@ import { FakeGateway } from '../src/payments/gateway/fake-gateway';
 import { PaymentGateway } from '../src/payments/gateway/payment-gateway';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { appRoleUrl, resetDatabase, testDatabaseUrl } from './helpers/db';
-import { api, buildWorld, parentFamily, SEASON_NOW, type World } from './helpers/registration-world';
+import { due, api, buildWorld, parentFamily, SEASON_NOW, type World } from './helpers/registration-world';
 
 describe('mail queued around payments (app connected as tocs_app)', () => {
   const clock = new FixedClock(SEASON_NOW);
@@ -35,7 +35,7 @@ describe('mail queued around payments (app connected as tocs_app)', () => {
   async function payFor(fam: { sid: string; kids: number[] }, token = 'tok_approve') {
     const co = await api(app, 'post', '/registration/checkouts', fam.sid, { schoolYearId: w.y1, items: fam.kids.map((studentId) => ({ studentId, gradeId: w.g1, schoolClassType: 'S', electiveClassId: null })) });
     expect(co.status).toBe(201);
-    return api(app, 'post', `/registration/payments/${co.body.id}/pay`, fam.sid, { token }, { 'Idempotency-Key': `mail-${++n}` });
+    return api(app, 'post', `/registration/payments/${co.body.id}/pay`, fam.sid, { token, expectedTotalInCents: await due(admin, co.body.id) }, { 'Idempotency-Key': `mail-${++n}` });
   }
 
   beforeAll(async () => {
@@ -118,7 +118,7 @@ describe('mail queued around payments (app connected as tocs_app)', () => {
     const fam = await family('elective');
     await payFor(fam);
     await admin.mailOutbox.deleteMany();
-    const res = await api(app, 'post', '/registration/elective-payments', fam.sid, { schoolYearId: w.y1, token: 'tok_approve', items: [{ studentId: fam.kids[0], electiveClassId: w.cls['E-open'] }] }, { 'Idempotency-Key': 'el-1' });
+    const res = await api(app, 'post', '/registration/elective-payments', fam.sid, { schoolYearId: w.y1, expectedTotalInCents: 5000, token: 'tok_approve', items: [{ studentId: fam.kids[0], electiveClassId: w.cls['E-open'] }] }, { 'Idempotency-Key': 'el-1' });
     expect(res.body.result).toBe('PAID');
     const mails = await queued();
     expect(mails.map((m) => m.template)).toEqual(['payment_confirmation']);

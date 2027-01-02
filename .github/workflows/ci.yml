@@ -137,8 +137,8 @@ jobs:
             "$GITLEAKS_IMAGE" \
             git --config /repo/.gitleaks.toml --redact --verbose --no-banner --exit-code 1 /repo
 
-  # KNOWN RED until deps/base images are bumped (multer/deepmerge-ts via @nestjs/platform-express 12; caddy base image
-  # Go stdlib CVEs). Do NOT mark as a required status check until green. `images` deliberately does not depend on it.
+  # New advisories can turn this red without a code change, so it is not a required status check and `images`
+  # deliberately does not depend on it. Fix by bumping dependencies and the pins in deploy/Dockerfile.*.
   vuln:
     name: vuln
     runs-on: ubuntu-latest

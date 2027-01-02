@@ -26,7 +26,7 @@ describe('POST /registration/elective-payments (fake gateway, app connected as t
   let n = 0;
 
   const submit = (sid: string, items: unknown[], token = 'tok_approve', key: string | null = `ek-${++n}`) =>
-    api(app, 'post', '/registration/elective-payments', sid, { schoolYearId: w.y1, token, items }, key === null ? {} : { 'Idempotency-Key': key });
+    api(app, 'post', '/registration/elective-payments', sid, { schoolYearId: w.y1, expectedTotalInCents: 5000, token, items }, key === null ? {} : { 'Idempotency-Key': key });
   const elective = (studentId: number, electiveClassId = w.cls['E-open']) => ({ studentId, electiveClassId });
 
   /** A registered, paid student with a class assignment and a preference (no elective yet). */
@@ -159,7 +159,7 @@ describe('POST /registration/elective-payments (fake gateway, app connected as t
     const noKey = await submit(mine.sid, [elective(mine.kids[0])], 'tok_approve', null);
     expect(noKey.status).toBe(422);
     expect(noKey.body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
-    expect((await api(app, 'post', '/registration/elective-payments', undefined, { schoolYearId: w.y1, token: 'tok_approve', items: [elective(mine.kids[0])] }, { 'Idempotency-Key': 'x' })).status).toBe(401);
+    expect((await api(app, 'post', '/registration/elective-payments', undefined, { schoolYearId: w.y1, expectedTotalInCents: 5000, token: 'tok_approve', items: [elective(mine.kids[0])] }, { 'Idempotency-Key': 'x' })).status).toBe(401);
     expect(gateway.charges).toHaveLength(0);
   });
 });

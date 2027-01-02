@@ -32,6 +32,25 @@ export class RoleDerivationService {
     await this.prisma.$transaction((t) => this.adjustIn(t, userId));
   }
 
+  /**
+   * Every user who holds a derived role or has an instructor assignment: the current year changes with the calendar, so
+   * assignments entered ahead of time take effect (and old ones lapse) without anyone editing them.
+   */
+  async adjustAll(): Promise<void> {
+    const assigned = await this.prisma.instructorAssignment.findMany({ where: { instructorId: { not: null } }, select: { instructorId: true }, distinct: ['instructorId'] });
+    const users = await this.prisma.user.findMany({
+      where: {
+        OR: [
+          { personId: { in: assigned.flatMap((a) => (a.instructorId === null ? [] : [a.instructorId])) } },
+          { rolesUsers: { some: { role: { name: { in: [INSTRUCTOR_ROLE, ROOM_PARENT_ROLE] } } } } },
+        ],
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    for (const u of users) await this.adjust(u.id);
+  }
+
   private async adjustIn(tx: Prisma.TransactionClient, userId: number): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`role_derivation:${userId}`}))`;
     const user = await tx.user.findUnique({ where: { id: userId }, select: { personId: true } });
